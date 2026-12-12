@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
-  Music2,
   Play,
   Sparkles,
   Users,
@@ -368,18 +367,27 @@ export const App: React.FC = () => {
 
   // Home screen
   return (
-    <div className="min-h-full w-full bg-[#131F24] flex flex-col">
+    <div
+      className="min-h-full w-full flex flex-col"
+      style={{
+        background:
+          'radial-gradient(circle at 50% 18%, rgba(28, 176, 246, 0.08), transparent 55%), radial-gradient(circle at 75% 75%, rgba(88, 204, 2, 0.07), transparent 50%), #0E171C',
+      }}
+    >
       <div className="flex-1 px-4 py-6 sm:py-10 flex flex-col items-center justify-center">
         <div className="w-full max-w-4xl space-y-6">
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#58CC02] border-b-4 border-[#46A302] flex items-center justify-center text-[#0F191E] shadow-lg">
-                <Music2 className="w-7 h-7 stroke-[2.5]" />
-              </div>
+            <div className="flex items-center gap-3.5">
+              <img
+                src="/icon.svg"
+                alt="PianoMatch"
+                className="w-13 h-13 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl shadow-[0_0_24px_rgba(88,204,2,0.35)]"
+              />
               <div>
-                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                  PianoMatch
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+                  <span className="text-white">Piano</span>
+                  <span className="text-[#58CC02]">Match</span>
                 </h1>
                 <p className="text-xs sm:text-sm font-bold text-slate-400">
                   Modo Cascada · Táctil + Teclado · Duelos hasta 4 jugadores
@@ -388,9 +396,9 @@ export const App: React.FC = () => {
             </div>
 
             <div
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold border ${
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold border backdrop-blur-sm ${
                 connected
-                  ? 'bg-[#58CC02]/15 border-[#58CC02]/40 text-[#58CC02]'
+                  ? 'bg-[#58CC02]/15 border-[#58CC02]/40 text-[#58CC02] shadow-[0_0_16px_rgba(88,204,2,0.2)]'
                   : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
               }`}
             >
@@ -409,7 +417,7 @@ export const App: React.FC = () => {
           </div>
 
           {/* Player Name + Settings strip */}
-          <div className="bg-[#1A2B32] border-2 border-[#233741] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="bg-[#16232A]/90 border border-[#263B46] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-lg">
             <div className="flex-1 min-w-[200px]">
               <label
                 htmlFor="player-name"
@@ -491,7 +499,7 @@ export const App: React.FC = () => {
           {/* Two main modes */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Multiplayer Card */}
-            <div className="bg-[#1A2B32] border-2 border-[#233741] rounded-3xl p-5 flex flex-col justify-between space-y-5">
+            <div className="bg-[#16232A]/95 border border-[#263B46] rounded-3xl p-5 flex flex-col justify-between space-y-5 shadow-xl">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1CB0F6]/20 text-[#1CB0F6] text-xs font-black">
                   <Users className="w-3.5 h-3.5" />
@@ -511,7 +519,7 @@ export const App: React.FC = () => {
                   type="button"
                   disabled={!connected}
                   onClick={handleCreateRoom}
-                  className="w-full py-3.5 px-5 rounded-2xl bg-[#1CB0F6] hover:bg-[#38BDF8] disabled:bg-[#233741] disabled:text-slate-500 text-[#0F191E] font-black text-base uppercase tracking-wide border-b-4 border-[#0284C7] disabled:border-[#162329] active:translate-y-[2px] transition-all"
+                  className="w-full py-3.5 px-5 rounded-2xl bg-[#1CB0F6] hover:bg-[#38BDF8] disabled:bg-[#233741] disabled:text-slate-500 text-white font-black text-base uppercase tracking-wide border-b-4 border-[#0284C7] disabled:border-[#162329] shadow-[0_0_24px_rgba(28,176,246,0.28)] active:translate-y-[2px] transition-all"
                 >
                   Crear Sala Nueva
                 </button>
@@ -523,12 +531,12 @@ export const App: React.FC = () => {
                     value={joinCode}
                     onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                     placeholder="CÓDIGO"
-                    className="w-32 sm:w-36 px-3.5 py-2.5 rounded-2xl bg-[#131F24] border-2 border-[#2A414D] focus:border-[#1CB0F6] focus:outline-none text-center font-black tracking-widest uppercase text-white"
+                    className="w-32 sm:w-36 px-3.5 py-2.5 rounded-2xl bg-[#0F191E] border-2 border-[#2A414D] focus:border-[#1CB0F6] focus:outline-none text-center font-black tracking-widest uppercase text-white"
                   />
                   <button
                     type="submit"
                     disabled={!connected}
-                    className="flex-1 py-2.5 px-4 rounded-2xl bg-[#233741] hover:bg-[#2C4552] disabled:opacity-50 text-white font-black text-sm uppercase border-b-4 border-[#0F191E] active:translate-y-[2px]"
+                    className="flex-1 py-2.5 px-4 rounded-2xl bg-[#1E313B] hover:bg-[#28424F] disabled:opacity-50 text-white font-black text-sm uppercase border-b-4 border-[#0F191E] active:translate-y-[2px]"
                   >
                     Unirme
                   </button>
@@ -537,7 +545,7 @@ export const App: React.FC = () => {
             </div>
 
             {/* Solo Practice Card */}
-            <div className="bg-[#1A2B32] border-2 border-[#233741] rounded-3xl p-5 flex flex-col justify-between space-y-4">
+            <div className="bg-[#16232A]/95 border border-[#263B46] rounded-3xl p-5 flex flex-col justify-between space-y-4 shadow-xl">
               <div className="space-y-3">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#58CC02]/20 text-[#58CC02] text-xs font-black">
                   <Sparkles className="w-3.5 h-3.5" />
@@ -547,7 +555,7 @@ export const App: React.FC = () => {
                   Elegí una canción
                 </h2>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2.5">
                   {SONGS.map((song) => {
                     const active = selectedSongId === song.id;
                     return (
@@ -555,20 +563,34 @@ export const App: React.FC = () => {
                         key={song.id}
                         type="button"
                         onClick={() => setSelectedSongId(song.id)}
-                        className={`text-left p-2.5 rounded-xl border-2 transition-all ${
+                        className={`text-left p-3 rounded-2xl border-2 transition-all flex items-end justify-between gap-2 ${
                           active
-                            ? 'bg-[#1D3540] border-[#58CC02]'
-                            : 'bg-[#131F24] border-[#233741] hover:border-[#34515F]'
+                            ? 'bg-[#1A3326] border-[#58CC02] shadow-[0_0_18px_rgba(88,204,2,0.22)]'
+                            : 'bg-[#101B20] border-[#233741] hover:border-[#34515F]'
                         }`}
                       >
-                        <div className="font-black text-xs text-white truncate">
-                          {song.title}
+                        <div className="min-w-0">
+                          <div className="font-black text-xs text-white truncate">
+                            {song.title}
+                          </div>
+                          <div
+                            className="text-[10px] font-extrabold mt-0.5"
+                            style={{ color: song.accentColor }}
+                          >
+                            {song.difficulty} · {song.bpm} BPM
+                          </div>
                         </div>
-                        <div
-                          className="text-[10px] font-extrabold mt-0.5"
-                          style={{ color: song.accentColor }}
-                        >
-                          {song.difficulty} · {song.bpm} BPM
+                        <div className="flex items-end gap-[2px] h-4 shrink-0 opacity-85">
+                          {[0.45, 0.9, 0.6, 1, 0.55].map((h, i) => (
+                            <span
+                              key={i}
+                              className="w-[3px] rounded-full"
+                              style={{
+                                height: `${Math.round(h * 14)}px`,
+                                backgroundColor: active ? song.accentColor : '#475569',
+                              }}
+                            />
+                          ))}
                         </div>
                       </button>
                     );
@@ -579,7 +601,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={handleStartSolo}
-                className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#58CC02] hover:bg-[#61E002] text-[#0F191E] font-black text-base uppercase tracking-wide border-b-4 border-[#46A302] active:translate-y-[2px] transition-all"
+                className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#58CC02] hover:bg-[#61E002] text-[#0F191E] font-black text-base uppercase tracking-wide border-b-4 border-[#46A302] shadow-[0_0_24px_rgba(88,204,2,0.3)] active:translate-y-[2px] transition-all"
               >
                 <Play className="w-5 h-5 fill-current" />
                 Tocar Ahora
