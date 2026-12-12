@@ -87,6 +87,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
+  const activeNotesRef = useRef<Set<number>>(new Set());
 
   const [activeNotes, setActiveNotes] = useState<Set<number>>(() => new Set());
   const [highlightedNotes, setHighlightedNotes] = useState<Set<number>>(
@@ -257,8 +258,12 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         return nextHighlighted;
       });
 
-      // 2. Background & subtle lane guides
-      ctx.fillStyle = '#0F191E';
+      // 2. Background, lane guides & ambient spotlight beams
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, '#070E12');
+      bgGrad.addColorStop(0.65, '#0D1920');
+      bgGrad.addColorStop(1, '#12222A');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
       for (const key of PIANO_KEYS) {
@@ -268,8 +273,8 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         if (!key.isBlack) {
           ctx.fillStyle =
             key.whiteIndex % 2 === 0
-              ? 'rgba(255, 255, 255, 0.022)'
-              : 'rgba(255, 255, 255, 0.008)';
+              ? 'rgba(255, 255, 255, 0.018)'
+              : 'rgba(255, 255, 255, 0.006)';
           ctx.fillRect(x, 0, w, height);
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
           ctx.lineWidth = 1;
@@ -278,24 +283,62 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           ctx.lineTo(x, height);
           ctx.stroke();
         }
+
+        // Active key vertical light beam or subtle warm ambient beams on octave landmarks
+        const isPressed = activeNotesRef.current.has(key.midi);
+        const isAmbientBeam =
+          !key.isBlack && (key.whiteIndex === 2 || key.whiteIndex === 5 || key.whiteIndex === 8);
+
+        if (isPressed || isAmbientBeam) {
+          const cx = x + w / 2;
+          const beamW = isPressed ? w * 1.15 : w * 1.5;
+          const beamGrad = ctx.createLinearGradient(0, hitLineY, 0, 0);
+          if (isPressed) {
+            beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+            beamGrad.addColorStop(0.35, 'rgba(88, 204, 2, 0.14)');
+            beamGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          } else {
+            beamGrad.addColorStop(0, 'rgba(253, 230, 138, 0.14)');
+            beamGrad.addColorStop(0.45, 'rgba(253, 230, 138, 0.045)');
+            beamGrad.addColorStop(1, 'rgba(253, 230, 138, 0)');
+          }
+          ctx.fillStyle = beamGrad;
+          ctx.fillRect(cx - beamW / 2, 0, beamW, hitLineY);
+
+          // Soft flare dot at hit line
+          const flareGrad = ctx.createRadialGradient(cx, hitLineY, 0, cx, hitLineY, w * 0.65);
+          flareGrad.addColorStop(
+            0,
+            isPressed ? 'rgba(186, 230, 253, 0.75)' : 'rgba(254, 243, 199, 0.45)'
+          );
+          flareGrad.addColorStop(1, 'rgba(254, 243, 199, 0)');
+          ctx.fillStyle = flareGrad;
+          ctx.beginPath();
+          ctx.arc(cx, hitLineY, w * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // 3. Target hit line glow
-      const glowGrad = ctx.createLinearGradient(0, hitLineY - 26, 0, hitLineY + 12);
-      glowGrad.addColorStop(0, 'rgba(28, 176, 246, 0)');
-      glowGrad.addColorStop(0.7, 'rgba(28, 176, 246, 0.16)');
-      glowGrad.addColorStop(1, 'rgba(88, 204, 2, 0.28)');
+      const glowGrad = ctx.createLinearGradient(0, hitLineY - 24, 0, hitLineY + 12);
+      glowGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      glowGrad.addColorStop(0.72, 'rgba(56, 189, 248, 0.2)');
+      glowGrad.addColorStop(1, 'rgba(56, 189, 248, 0.35)');
       ctx.fillStyle = glowGrad;
-      ctx.fillRect(0, hitLineY - 26, width, 38);
+      ctx.fillRect(0, hitLineY - 24, width, 36);
 
-      ctx.strokeStyle = '#38BDF8';
-      ctx.lineWidth = 3;
+      ctx.save();
+      ctx.shadowColor = '#38BDF8';
+      ctx.shadowBlur = 10;
+      ctx.strokeStyle = '#7DD3FC';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(0, hitLineY);
       ctx.lineTo(width, hitLineY);
       ctx.stroke();
+      ctx.restore();
 
-      // 4. Falling notes
+      // 4. Falling glassmorphic glowing notes
       for (const note of sim.notes) {
         if (note.status === 'hit') continue;
         const timeUntilHit = note.timeMs - elapsedMs;
@@ -308,54 +351,109 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         const bounds = getKeyLaneBounds(keyDef);
         const pad = keyDef.isBlack ? 1.5 : 3;
         const x = (bounds.leftPct / 100) * width + pad;
-        const w = Math.max(10, (bounds.widthPct / 100) * width - pad * 2);
+        const w = Math.max(12, (bounds.widthPct / 100) * width - pad * 2);
 
         const bottomY = hitLineY - timeUntilHit * pxPerMs;
-        const pillH = Math.max(26, Math.min(130, note.durationMs * pxPerMs));
+        const pillH = Math.max(32, Math.min(130, note.durationMs * pxPerMs));
         const topY = bottomY - pillH;
 
         const isMissed = note.status === 'missed';
         const isBlack = keyDef.isBlack;
+        const inHitZone = !isMissed && Math.abs(timeUntilHit) <= GOOD_WINDOW_MS;
 
-        let mainColor = isBlack ? '#CE82FF' : '#58CC02';
-        let lipColor = isBlack ? '#9333EA' : '#3F9B00';
-        if (isMissed) {
-          mainColor = 'rgba(255, 75, 75, 0.45)';
-          lipColor = 'rgba(185, 28, 28, 0.55)';
-        } else if (Math.abs(timeUntilHit) <= GOOD_WINDOW_MS) {
-          mainColor = '#FFC800';
-          lipColor = '#D97706';
+        // Subtle upward comet trail above the tile
+        if (!isMissed) {
+          const trailH = Math.min(54, pillH * 0.9);
+          const trailGrad = ctx.createLinearGradient(0, topY, 0, topY - trailH);
+          trailGrad.addColorStop(
+            0,
+            isBlack ? 'rgba(206, 130, 255, 0.24)' : 'rgba(74, 222, 128, 0.24)'
+          );
+          trailGrad.addColorStop(1, 'rgba(74, 222, 128, 0)');
+          ctx.fillStyle = trailGrad;
+          ctx.fillRect(x + w * 0.12, topY - trailH, w * 0.76, trailH);
         }
 
-        // Rounded pill
-        const r = Math.min(10, w / 2.5);
-        ctx.fillStyle = mainColor;
+        const r = Math.min(10, w / 3.2);
+
+        // Outer glow
+        ctx.save();
+        ctx.shadowColor = isMissed
+          ? 'rgba(244, 63, 94, 0.7)'
+          : inHitZone
+            ? 'rgba(250, 204, 21, 0.8)'
+            : isBlack
+              ? 'rgba(192, 132, 252, 0.65)'
+              : 'rgba(74, 222, 128, 0.65)';
+        ctx.shadowBlur = inHitZone ? 18 : 12;
+
+        // Glass body gradient
+        const bodyGrad = ctx.createLinearGradient(x, topY, x, bottomY);
+        if (isMissed) {
+          bodyGrad.addColorStop(0, 'rgba(225, 29, 72, 0.58)');
+          bodyGrad.addColorStop(1, 'rgba(136, 19, 55, 0.72)');
+        } else if (isBlack) {
+          bodyGrad.addColorStop(0, 'rgba(192, 132, 252, 0.85)');
+          bodyGrad.addColorStop(0.5, 'rgba(147, 51, 234, 0.72)');
+          bodyGrad.addColorStop(1, 'rgba(88, 28, 135, 0.88)');
+        } else if (inHitZone) {
+          bodyGrad.addColorStop(0, 'rgba(163, 230, 53, 0.9)');
+          bodyGrad.addColorStop(0.5, 'rgba(34, 197, 94, 0.8)');
+          bodyGrad.addColorStop(1, 'rgba(21, 128, 61, 0.92)');
+        } else {
+          bodyGrad.addColorStop(0, 'rgba(110, 231, 183, 0.82)');
+          bodyGrad.addColorStop(0.45, 'rgba(34, 197, 94, 0.74)');
+          bodyGrad.addColorStop(1, 'rgba(20, 83, 45, 0.88)');
+        }
+
+        ctx.fillStyle = bodyGrad;
         ctx.beginPath();
         ctx.roundRect(x, topY, w, pillH, r);
         ctx.fill();
+        ctx.restore();
 
-        // Bottom 3D lip
-        ctx.fillStyle = lipColor;
+        // Top inner glass highlight
+        const glossGrad = ctx.createLinearGradient(0, topY, 0, topY + pillH * 0.45);
+        glossGrad.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+        glossGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glossGrad;
         ctx.beginPath();
-        ctx.roundRect(x, bottomY - Math.min(7, pillH * 0.3), w, Math.min(7, pillH * 0.3), [
-          0,
-          0,
-          r,
-          r,
+        ctx.roundRect(x + 2, topY + 2, w - 4, Math.max(8, pillH * 0.42), [
+          Math.max(2, r - 2),
+          Math.max(2, r - 2),
+          2,
+          2,
         ]);
         ctx.fill();
 
-        // Label inside pill
+        // Luminous rim border
+        ctx.strokeStyle = isMissed
+          ? 'rgba(253, 164, 175, 0.75)'
+          : inHitZone
+            ? 'rgba(254, 240, 138, 0.95)'
+            : isBlack
+              ? 'rgba(233, 213, 255, 0.82)'
+              : 'rgba(217, 249, 157, 0.85)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(x + 0.8, topY + 0.8, w - 1.6, pillH - 1.6, r);
+        ctx.stroke();
+
+        // Centered glowing label inside tile
         if (pillH >= 24 && w >= 18) {
           const label =
             notationMode === 'solfege'
               ? keyDef.solfege.replace(/\d+$/, '')
               : keyDef.note.replace(/\d+$/, '');
-          ctx.fillStyle = isMissed ? '#FECACA' : '#0F191E';
-          ctx.font = `800 ${w < 28 ? 10 : 12}px Nunito, sans-serif`;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+          ctx.shadowBlur = 4;
+          ctx.fillStyle = isMissed ? '#FFE4E6' : '#FFFFFF';
+          ctx.font = `800 ${w < 28 ? 11 : 14}px Nunito, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(label, x + w / 2, bottomY - Math.min(14, pillH / 2));
+          ctx.fillText(label, x + w / 2, topY + pillH / 2);
+          ctx.restore();
         }
       }
 
@@ -430,6 +528,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
   const handleNoteOn = useCallback((midi: number) => {
     void pianoAudio.unlock();
     pianoAudio.noteOn(midi, 0.9);
+    activeNotesRef.current.add(midi);
     setActiveNotes((prev) => {
       const next = new Set(prev);
       next.add(midi);
@@ -521,6 +620,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
 
   const handleNoteOff = useCallback((midi: number) => {
     pianoAudio.noteOff(midi);
+    activeNotesRef.current.delete(midi);
     setActiveNotes((prev) => {
       if (!prev.has(midi)) return prev;
       const next = new Set(prev);
