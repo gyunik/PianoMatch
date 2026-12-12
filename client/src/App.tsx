@@ -36,7 +36,15 @@ export const App: React.FC = () => {
   const [notationMode, setNotationMode] = useState<NotationMode>('solfege');
   const [pianoTheme, setPianoTheme] = useState<PianoTheme>(() => {
     const saved = localStorage.getItem('pianomatch_keyboard_theme');
-    if (saved === 'classic' || saved === 'neon' || saved === 'duo') return saved;
+    if (
+      saved === 'classic' ||
+      saved === 'neon' ||
+      saved === 'vintage' ||
+      saved === 'futuristic' ||
+      saved === 'duo'
+    ) {
+      return saved;
+    }
     return 'classic';
   });
   const [showKeyHints, setShowKeyHints] = useState(true);

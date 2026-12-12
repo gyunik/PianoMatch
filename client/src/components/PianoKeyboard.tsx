@@ -7,7 +7,7 @@ import {
 } from '../data/pianoKeys';
 
 export type NotationMode = 'solfege' | 'note';
-export type PianoTheme = 'classic' | 'neon' | 'duo';
+export type PianoTheme = 'classic' | 'neon' | 'vintage' | 'futuristic' | 'duo';
 
 export const PIANO_THEMES: Array<{
   id: PianoTheme;
@@ -17,6 +17,8 @@ export const PIANO_THEMES: Array<{
 }> = [
   { id: 'classic', label: 'Piano de Cola', shortLabel: 'Realista', emoji: '🎹' },
   { id: 'neon', label: 'Arcade Neón', shortLabel: 'Neón', emoji: '⚡' },
+  { id: 'vintage', label: 'Sintetizador Vintage', shortLabel: 'Vintage', emoji: '🪵' },
+  { id: 'futuristic', label: 'Titanio Futurista', shortLabel: 'Futurista', emoji: '🚀' },
   { id: 'duo', label: 'Duolingo Pop', shortLabel: 'Pop', emoji: '🟢' },
 ];
 
@@ -150,7 +152,11 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
       ? 'bg-[#1B120E] border-t-4 border-[#2D1B14]'
       : theme === 'neon'
         ? 'bg-[#090B1A] border-t-[3px] border-[#22D3EE]'
-        : 'bg-[#0D161A] border-t-4 border-[#233741]';
+        : theme === 'vintage'
+          ? 'bg-[#2A160B] border-t-4 border-[#6B3A1E] border-x-[6px] border-[#5C3018]'
+          : theme === 'futuristic'
+            ? 'bg-[#0D1015] border-t-[3px] border-[#475569]'
+            : 'bg-[#0D161A] border-t-4 border-[#233741]';
 
   return (
     <div
@@ -172,6 +178,48 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
               'linear-gradient(90deg, #22D3EE 0%, #E879F9 25%, #22D3EE 50%, #EC4899 75%, #22D3EE 100%)',
           }}
         />
+      )}
+
+      {/* Vintage analog synth mini control strip */}
+      {theme === 'vintage' && (
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-[18px] z-20 bg-gradient-to-b from-[#231B16] to-[#140F0C] border-b border-[#F59E0B]/45 px-3 flex items-center justify-between shadow-md">
+          <div className="flex items-center gap-1.5">
+            <span className="w-4 h-2.5 rounded-[2px] bg-[#FEF3C7] border border-[#78350F] inline-flex items-end justify-center overflow-hidden">
+              <span className="w-[1px] h-2 bg-[#B45309] rotate-12 origin-bottom" />
+            </span>
+            <span className="w-4 h-2.5 rounded-[2px] bg-[#FEF3C7] border border-[#78350F] inline-flex items-end justify-center overflow-hidden">
+              <span className="w-[1px] h-2 bg-[#B45309] -rotate-12 origin-bottom" />
+            </span>
+          </div>
+          <div className="hidden sm:flex items-center gap-3 text-[7px] font-black tracking-widest text-amber-200/60">
+            <span>OSCILLATORS</span>
+            <span>•</span>
+            <span>FILTER</span>
+            <span>•</span>
+            <span>ENVELOPE</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-b from-stone-400 to-stone-700 border border-stone-900 shadow" />
+            <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-b from-stone-400 to-stone-700 border border-stone-900 shadow" />
+            <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-b from-stone-400 to-stone-700 border border-stone-900 shadow" />
+          </div>
+        </div>
+      )}
+
+      {/* Futuristic brushed titanium top rail with subtle LED pips */}
+      {theme === 'futuristic' && (
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-[7px] z-20 bg-gradient-to-b from-[#334155] to-[#0F172A] flex items-center justify-around px-4 border-b border-cyan-400/30">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <span
+              key={i}
+              className={`w-2.5 h-[2px] rounded-full ${
+                i % 3 === 0
+                  ? 'bg-pink-400 shadow-[0_0_6px_#F472B6]'
+                  : 'bg-cyan-300 shadow-[0_0_6px_#22D3EE]'
+              }`}
+            />
+          ))}
+        </div>
       )}
 
       {/* White keys */}
@@ -211,6 +259,34 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
             } else {
               keyClass =
                 'bg-gradient-to-b from-[#F8FAFC] via-[#EEF2FF] to-[#DCE6F7] border-r border-[#94A3B8]/80 border-b-[7px] border-b-[#94A3B8] text-[#1E293B] shadow-[inset_0_6px_12px_rgba(56,189,248,0.18),inset_0_-2px_6px_rgba(30,41,59,0.12)]';
+            }
+          } else if (theme === 'vintage') {
+            hintBadgeClass = 'text-amber-900/75 font-bold';
+            if (isActive) {
+              keyClass =
+                feedback === 'miss'
+                  ? 'bg-gradient-to-b from-[#FECDD3] to-[#FDA4AF] border-r border-[#B8A990] border-b-[3px] border-b-[#E11D48] translate-y-[4px] text-[#881337] shadow-inner'
+                  : 'bg-gradient-to-b from-[#FEF3C7] via-[#FDE68A] to-[#F59E0B] border-r border-[#B8A990] border-b-[3px] border-b-[#B45309] translate-y-[4px] text-[#78350F] shadow-inner';
+            } else if (isHighlighted) {
+              keyClass =
+                'bg-gradient-to-b from-[#FEF9C3] via-[#ECFCCB] to-[#BEF264] border-r border-[#B8A990] border-b-[8px] border-b-[#65A30D] text-[#365314]';
+            } else {
+              keyClass =
+                'bg-gradient-to-b from-[#F5EFE0] via-[#EDE3CC] to-[#DFD0B2] border-r border-[#B8A990] border-b-[8px] border-b-[#B09B78] text-[#451A03] shadow-[inset_0_4px_8px_rgba(69,26,3,0.12)]';
+            }
+          } else if (theme === 'futuristic') {
+            hintBadgeClass = 'text-slate-300/80 font-bold';
+            if (isActive) {
+              keyClass =
+                feedback === 'miss'
+                  ? 'bg-gradient-to-b from-[#4C0519] via-[#9F1239] to-[#E11D48] border-r border-[#334155] border-b-[3px] border-b-[#FB7185] translate-y-[4px] text-white shadow-[0_0_20px_rgba(244,63,94,0.8)]'
+                  : 'bg-gradient-to-b from-[#083344] via-[#0E7490] to-[#22D3EE] border-r border-[#334155] border-b-[3px] border-b-[#67E8F9] translate-y-[4px] text-white shadow-[0_0_20px_rgba(34,211,238,0.75)]';
+            } else if (isHighlighted) {
+              keyClass =
+                'bg-gradient-to-b from-[#064E3B] via-[#047857] to-[#10B981] border-r border-[#334155] border-b-[7px] border-b-[#34D399] text-emerald-50 shadow-[inset_0_2px_10px_rgba(52,211,153,0.45)]';
+            } else {
+              keyClass =
+                'bg-gradient-to-b from-[#2A303B] via-[#1E232C] to-[#14181F] border-r border-[#0B0E14] border-b-[7px] border-b-[#090B10] text-slate-300 shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),inset_0_-3px_6px_rgba(0,0,0,0.45)]';
             }
           } else {
             // 'duo'
@@ -281,6 +357,28 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
           } else {
             blackClass =
               'bg-gradient-to-b from-[#2E344D] via-[#171B2C] to-[#0B0D18] border-x border-[#38BDF8]/35 border-b-[8px] border-b-[#05060C] text-sky-100/90 shadow-[0_6px_12px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(165,243,252,0.28),inset_2px_0_4px_rgba(232,121,249,0.18)]';
+          }
+        } else if (theme === 'vintage') {
+          if (isActive) {
+            blackClass =
+              'bg-gradient-to-b from-[#D97706] via-[#B45309] to-[#78350F] border-x border-[#451A03] border-b-[3px] border-b-[#451A03] translate-y-[3px] text-amber-50';
+          } else if (isHighlighted) {
+            blackClass =
+              'bg-gradient-to-b from-[#65A30D] to-[#365314] border-x border-[#1A2E05] border-b-[7px] border-b-[#1A2E05] text-white';
+          } else {
+            blackClass =
+              'bg-gradient-to-b from-[#3B2F2A] via-[#201916] to-[#0E0B09] border-x border-[#0A0807] border-b-[8px] border-b-[#050403] text-amber-200/80 shadow-[0_6px_10px_rgba(0,0,0,0.6),inset_0_1px_1px_rgba(254,243,199,0.16)]';
+          }
+        } else if (theme === 'futuristic') {
+          if (isActive) {
+            blackClass =
+              'bg-gradient-to-b from-[#22D3EE] via-[#0284C7] to-[#082F49] border-x border-[#67E8F9] border-b-[3px] border-b-[#083344] translate-y-[3px] text-white shadow-[0_0_18px_rgba(34,211,238,0.8)]';
+          } else if (isHighlighted) {
+            blackClass =
+              'bg-gradient-to-b from-[#10B981] to-[#065F46] border-x border-[#6EE7B7] border-b-[7px] border-b-[#064E3B] text-white';
+          } else {
+            blackClass =
+              'bg-gradient-to-b from-[#1A1F27] via-[#0F1218] to-[#07090C] border-x border-[#475569]/40 border-b-[8px] border-b-[#030406] text-slate-300 shadow-[0_6px_12px_rgba(0,0,0,0.75),inset_0_1px_1px_rgba(255,255,255,0.2)]';
           }
         } else {
           // 'duo'

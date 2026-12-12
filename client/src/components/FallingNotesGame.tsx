@@ -260,7 +260,9 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         return nextHighlighted;
       });
 
-      const isNeonStage = pianoThemeRef.current === 'neon';
+      const currentTheme = pianoThemeRef.current;
+      const isNeonStage = currentTheme === 'neon';
+      const isVintageStage = currentTheme === 'vintage';
 
       // 2. Background, lane guides & ambient spotlight beams
       const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
@@ -268,6 +270,10 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         bgGrad.addColorStop(0, '#090C1C');
         bgGrad.addColorStop(0.55, '#171030');
         bgGrad.addColorStop(1, '#26143E');
+      } else if (isVintageStage) {
+        bgGrad.addColorStop(0, '#120C08');
+        bgGrad.addColorStop(0.6, '#1E140C');
+        bgGrad.addColorStop(1, '#2A1B10');
       } else {
         bgGrad.addColorStop(0, '#070E12');
         bgGrad.addColorStop(0.65, '#0D1920');
@@ -350,16 +356,22 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
 
       // 3. Target hit line glow
       const glowGrad = ctx.createLinearGradient(0, hitLineY - 24, 0, hitLineY + 12);
-      glowGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
-      glowGrad.addColorStop(0.72, 'rgba(56, 189, 248, 0.2)');
-      glowGrad.addColorStop(1, 'rgba(56, 189, 248, 0.35)');
+      if (isVintageStage) {
+        glowGrad.addColorStop(0, 'rgba(245, 158, 11, 0)');
+        glowGrad.addColorStop(0.72, 'rgba(245, 158, 11, 0.22)');
+        glowGrad.addColorStop(1, 'rgba(245, 158, 11, 0.36)');
+      } else {
+        glowGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+        glowGrad.addColorStop(0.72, 'rgba(56, 189, 248, 0.2)');
+        glowGrad.addColorStop(1, 'rgba(56, 189, 248, 0.35)');
+      }
       ctx.fillStyle = glowGrad;
       ctx.fillRect(0, hitLineY - 24, width, 36);
 
       ctx.save();
-      ctx.shadowColor = '#38BDF8';
+      ctx.shadowColor = isVintageStage ? '#F59E0B' : '#38BDF8';
       ctx.shadowBlur = 10;
-      ctx.strokeStyle = '#7DD3FC';
+      ctx.strokeStyle = isVintageStage ? '#FCD34D' : '#7DD3FC';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(0, hitLineY);
@@ -441,6 +453,16 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
             bodyGrad.addColorStop(0, 'rgba(244, 114, 182, 0.86)');
             bodyGrad.addColorStop(0.5, 'rgba(219, 39, 119, 0.74)');
             bodyGrad.addColorStop(1, 'rgba(131, 24, 67, 0.9)');
+          }
+        } else if (isVintageStage) {
+          if (isBlack) {
+            bodyGrad.addColorStop(0, 'rgba(245, 158, 11, 0.85)');
+            bodyGrad.addColorStop(0.5, 'rgba(180, 83, 9, 0.75)');
+            bodyGrad.addColorStop(1, 'rgba(120, 53, 15, 0.9)');
+          } else {
+            bodyGrad.addColorStop(0, 'rgba(190, 242, 100, 0.82)');
+            bodyGrad.addColorStop(0.5, 'rgba(132, 204, 22, 0.72)');
+            bodyGrad.addColorStop(1, 'rgba(63, 98, 18, 0.88)');
           }
         } else if (isBlack) {
           bodyGrad.addColorStop(0, 'rgba(192, 132, 252, 0.85)');
