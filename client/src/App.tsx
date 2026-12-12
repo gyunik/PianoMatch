@@ -19,6 +19,7 @@ import {
   type PianoTheme,
 } from './components/PianoKeyboard';
 import { ResultsView } from './components/ResultsView';
+import { RotatePhoneOverlay } from './components/RotatePhoneOverlay';
 import { getSongById, SONGS } from './data/songs';
 import { getSocket } from './services/socketClient';
 
@@ -295,39 +296,45 @@ export const App: React.FC = () => {
 
   if (screen === 'countdown') {
     return (
-      <div className="h-full w-full bg-[#131F24] flex flex-col items-center justify-center px-4 text-center">
-        <div className="text-sm font-black uppercase tracking-widest text-[#1CB0F6] mb-2">
-          {currentSong.title}
+      <>
+        <RotatePhoneOverlay onExit={handleExitToHome} />
+        <div className="h-full w-full bg-[#131F24] flex flex-col items-center justify-center px-4 text-center">
+          <div className="text-sm font-black uppercase tracking-widest text-[#1CB0F6] mb-2">
+            {currentSong.title}
+          </div>
+          <div className="text-8xl font-black text-[#FFC800] animate-bounce">
+            {countdownNum}
+          </div>
+          <p className="text-slate-300 font-bold mt-4">
+            ¡Prepará los dedos en el piano!
+          </p>
         </div>
-        <div className="text-8xl font-black text-[#FFC800] animate-bounce">
-          {countdownNum}
-        </div>
-        <p className="text-slate-300 font-bold mt-4">
-          ¡Prepará los dedos en el piano!
-        </p>
-      </div>
+      </>
     );
   }
 
   if (screen === 'playing') {
     return (
-      <FallingNotesGame
-        song={currentSong}
-        speedMultiplier={speedMultiplier}
-        notationMode={notationMode}
-        pianoTheme={pianoTheme}
-        showKeyHints={showKeyHints}
-        players={room?.players}
-        localPlayerId={localPlayerId}
-        isMultiplayer={isMultiplayer}
-        onToggleNotation={() =>
-          setNotationMode((m) => (m === 'solfege' ? 'note' : 'solfege'))
-        }
-        onCyclePianoTheme={cyclePianoTheme}
-        onScoreUpdate={handleScoreUpdate}
-        onFinish={handleGameFinish}
-        onExit={handleExitToHome}
-      />
+      <>
+        <RotatePhoneOverlay onExit={handleExitToHome} />
+        <FallingNotesGame
+          song={currentSong}
+          speedMultiplier={speedMultiplier}
+          notationMode={notationMode}
+          pianoTheme={pianoTheme}
+          showKeyHints={showKeyHints}
+          players={room?.players}
+          localPlayerId={localPlayerId}
+          isMultiplayer={isMultiplayer}
+          onToggleNotation={() =>
+            setNotationMode((m) => (m === 'solfege' ? 'note' : 'solfege'))
+          }
+          onCyclePianoTheme={cyclePianoTheme}
+          onScoreUpdate={handleScoreUpdate}
+          onFinish={handleGameFinish}
+          onExit={handleExitToHome}
+        />
+      </>
     );
   }
 

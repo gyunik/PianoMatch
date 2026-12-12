@@ -25,3 +25,28 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+
+.mobile-portrait-overlay {
+  display: none;
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .mobile-portrait-overlay {
+    display: flex;
+  }
+}
+
+@keyframes tilt-phone {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  45%,
+  65% {
+    transform: rotate(-90deg);
+  }
+}
+
+.animate-tilt-phone {
+  animation: tilt-phone 2.2s ease-in-out infinite;
+}

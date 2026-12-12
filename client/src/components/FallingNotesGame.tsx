@@ -853,7 +853,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
       )}
 
       {/* Falling Notes Stage */}
-      <div ref={stageContainerRef} className="relative flex-1 min-h-[180px] w-full">
+      <div ref={stageContainerRef} className="relative flex-1 min-h-[140px] w-full">
         <canvas ref={canvasRef} className="block w-full h-full" />
       </div>
 

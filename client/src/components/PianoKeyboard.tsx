@@ -154,7 +154,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
 
   return (
     <div
-      className={`piano-surface relative w-full h-36 sm:h-44 md:h-48 select-none overflow-hidden ${containerStyle}`}
+      className={`piano-surface relative w-full h-32 sm:h-40 md:h-48 select-none overflow-hidden ${containerStyle}`}
       role="group"
       aria-label="Teclado de piano táctil de 2 octavas"
     >
