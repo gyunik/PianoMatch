@@ -6,19 +6,23 @@ import { KEY_BY_MIDI, PIANO_KEYS } from '../data/pianoKeys';
 import type { SongDef } from '../data/songs';
 import {
   getKeyLaneBounds,
+  PIANO_THEMES,
   PianoKeyboard,
   type NotationMode,
+  type PianoTheme,
 } from './PianoKeyboard';
 
 interface FallingNotesGameProps {
   song: SongDef;
   speedMultiplier: number;
   notationMode: NotationMode;
+  pianoTheme: PianoTheme;
   showKeyHints: boolean;
   players?: PlayerState[];
   localPlayerId?: string;
   isMultiplayer: boolean;
   onToggleNotation: () => void;
+  onCyclePianoTheme: () => void;
   onScoreUpdate: (payload: PlayerScorePayload) => void;
   onFinish: (finalStats: PlayerScorePayload) => void;
   onExit: () => void;
@@ -70,11 +74,13 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
   song,
   speedMultiplier,
   notationMode,
+  pianoTheme,
   showKeyHints,
   players,
   localPlayerId,
   isMultiplayer,
   onToggleNotation,
+  onCyclePianoTheme,
   onScoreUpdate,
   onFinish,
   onExit,
@@ -535,6 +541,8 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
   }, [players]);
 
   const multiplier = getComboMultiplier(hudStats.combo);
+  const currentThemeMeta =
+    PIANO_THEMES.find((t) => t.id === pianoTheme) ?? PIANO_THEMES[0];
 
   return (
     <div className="flex flex-col h-full w-full bg-[#131F24] overflow-hidden select-none">
@@ -599,6 +607,15 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
               </div>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onCyclePianoTheme}
+            className="px-2.5 py-1.5 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-xs font-extrabold text-amber-200 border-b-2 border-[#0F191E]"
+            title="Cambiar estilo del teclado"
+          >
+            {currentThemeMeta.emoji} <span className="hidden sm:inline">{currentThemeMeta.shortLabel}</span>
+          </button>
 
           <button
             type="button"
@@ -673,6 +690,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         highlightedNotes={highlightedNotes}
         notationMode={notationMode}
         showKeyHints={showKeyHints}
+        theme={pianoTheme}
         onNoteOn={handleNoteOn}
         onNoteOff={handleNoteOff}
       />

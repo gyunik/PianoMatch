@@ -7,6 +7,18 @@ import {
 } from '../data/pianoKeys';
 
 export type NotationMode = 'solfege' | 'note';
+export type PianoTheme = 'classic' | 'neon' | 'duo';
+
+export const PIANO_THEMES: Array<{
+  id: PianoTheme;
+  label: string;
+  shortLabel: string;
+  emoji: string;
+}> = [
+  { id: 'classic', label: 'Piano de Cola', shortLabel: 'Realista', emoji: '🎹' },
+  { id: 'neon', label: 'Arcade Neón', shortLabel: 'Neón', emoji: '⚡' },
+  { id: 'duo', label: 'Duolingo Pop', shortLabel: 'Pop', emoji: '🟢' },
+];
 
 interface PianoKeyboardProps {
   activeNotes: Set<number>;
@@ -14,6 +26,7 @@ interface PianoKeyboardProps {
   hitFeedbackByMidi?: Map<number, 'perfect' | 'good' | 'miss'>;
   notationMode: NotationMode;
   showKeyHints: boolean;
+  theme?: PianoTheme;
   onNoteOn: (midi: number) => void;
   onNoteOff: (midi: number) => void;
 }
@@ -42,6 +55,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
   hitFeedbackByMidi,
   notationMode,
   showKeyHints,
+  theme = 'classic',
   onNoteOn,
   onNoteOff,
 }) => {
@@ -131,12 +145,24 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
   const getLabel = (k: PianoKeyDef) =>
     notationMode === 'solfege' ? k.solfege : k.note;
 
+  const containerStyle =
+    theme === 'classic'
+      ? 'bg-[#1B120E] border-t-4 border-[#2D1B14]'
+      : theme === 'neon'
+        ? 'bg-[#070B14] border-t-2 border-[#1CB0F6]/50'
+        : 'bg-[#0D161A] border-t-4 border-[#233741]';
+
   return (
     <div
-      className="piano-surface relative w-full h-36 sm:h-44 md:h-48 select-none bg-[#0D161A] border-t-4 border-[#233741] overflow-hidden"
+      className={`piano-surface relative w-full h-36 sm:h-44 md:h-48 select-none overflow-hidden ${containerStyle}`}
       role="group"
       aria-label="Teclado de piano táctil de 2 octavas"
     >
+      {/* Classic grand piano red felt strip */}
+      {theme === 'classic' && (
+        <div className="pointer-events-none absolute top-0 left-0 right-0 h-[6px] z-20 bg-gradient-to-b from-[#7F1D1D] via-[#B91C1C] to-[#450A0A] shadow-[0_2px_4px_rgba(0,0,0,0.65)]" />
+      )}
+
       {/* White keys */}
       <div className="relative flex w-full h-full">
         {WHITE_KEYS.map((key) => {
@@ -144,16 +170,52 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
           const isHighlighted = highlightedNotes?.has(key.midi) ?? false;
           const feedback = hitFeedbackByMidi?.get(key.midi);
 
-          let bgClass =
-            'bg-gradient-to-b from-white via-[#F9FAFB] to-[#E5E7EB] border-b-[6px] border-[#CBD5E1] text-[#334155]';
-          if (isActive) {
-            bgClass =
-              feedback === 'miss'
-                ? 'bg-[#FFE4E6] border-b-[2px] border-[#FB7185] translate-y-[3px] text-[#BE123C]'
-                : 'bg-[#DDF4FF] border-b-[2px] border-[#1CB0F6] translate-y-[3px] text-[#0369A1]';
-          } else if (isHighlighted) {
-            bgClass =
-              'bg-gradient-to-b from-[#ECFCCB] to-[#BEF264] border-b-[6px] border-[#58CC02] text-[#365314]';
+          let keyClass = '';
+          let hintBadgeClass = '';
+
+          if (theme === 'classic') {
+            hintBadgeClass = 'text-stone-500 font-bold';
+            if (isActive) {
+              keyClass =
+                feedback === 'miss'
+                  ? 'bg-gradient-to-b from-[#FECDD3] to-[#FDA4AF] border-r border-[#B8AA93] border-b-[3px] border-b-[#E11D48] translate-y-[4px] text-[#881337] shadow-inner'
+                  : 'bg-gradient-to-b from-[#E0F2FE] via-[#BAE6FD] to-[#7DD3FC] border-r border-[#B8AA93] border-b-[3px] border-b-[#0284C7] translate-y-[4px] text-[#0C4A6E] shadow-inner';
+            } else if (isHighlighted) {
+              keyClass =
+                'bg-gradient-to-b from-[#FEF9C3] via-[#ECFCCB] to-[#BEF264] border-r border-[#B8AA93] border-b-[8px] border-b-[#65A30D] text-[#365314] shadow-[inset_0_3px_6px_rgba(255,255,255,0.7)]';
+            } else {
+              keyClass =
+                'bg-gradient-to-b from-[#FAF8F2] via-[#F4EFE4] to-[#E6DEC9] border-r border-[#B8AA93] border-b-[8px] border-b-[#C7BCA5] text-[#44403C] shadow-[inset_0_2px_4px_rgba(255,255,255,0.9),inset_0_-2px_5px_rgba(0,0,0,0.08)]';
+            }
+          } else if (theme === 'neon') {
+            hintBadgeClass = 'text-sky-300/75 bg-[#1E293B]/80 px-1.5 py-0.5 rounded';
+            if (isActive) {
+              keyClass =
+                feedback === 'miss'
+                  ? 'bg-gradient-to-b from-[#4C0519] to-[#881337] border-r border-[#FB7185]/40 border-b-[3px] border-b-[#FB7185] translate-y-[3px] text-rose-100 shadow-[0_0_20px_rgba(244,63,94,0.7)]'
+                  : 'bg-gradient-to-b from-[#082F49] to-[#0284C7] border-r border-[#38BDF8]/50 border-b-[3px] border-b-[#38BDF8] translate-y-[3px] text-white shadow-[0_0_22px_rgba(28,176,246,0.8)]';
+            } else if (isHighlighted) {
+              keyClass =
+                'bg-gradient-to-b from-[#14532D] to-[#166534] border-r border-[#4ADE80]/40 border-b-[6px] border-b-[#58CC02] text-[#DCFCE7] shadow-[inset_0_0_14px_rgba(88,204,2,0.45)]';
+            } else {
+              keyClass =
+                'bg-gradient-to-b from-[#131B2E] via-[#0F172A] to-[#0A101D] border-r border-[#1E293B] border-b-[6px] border-b-[#1E293B] text-sky-200/80 shadow-[inset_0_1px_0_rgba(56,189,248,0.18)]';
+            }
+          } else {
+            // 'duo'
+            hintBadgeClass = 'bg-slate-200/80 text-slate-600 px-1.5 py-0.5 rounded';
+            if (isActive) {
+              keyClass =
+                feedback === 'miss'
+                  ? 'bg-[#FFE4E6] border-r border-[#CBD5E1] border-b-[2px] border-b-[#FB7185] translate-y-[3px] text-[#BE123C]'
+                  : 'bg-[#DDF4FF] border-r border-[#CBD5E1] border-b-[2px] border-b-[#1CB0F6] translate-y-[3px] text-[#0369A1]';
+            } else if (isHighlighted) {
+              keyClass =
+                'bg-gradient-to-b from-[#ECFCCB] to-[#BEF264] border-r border-[#CBD5E1] border-b-[6px] border-b-[#58CC02] text-[#365314]';
+            } else {
+              keyClass =
+                'bg-gradient-to-b from-white via-[#F9FAFB] to-[#E5E7EB] border-r border-[#CBD5E1] border-b-[6px] border-b-[#CBD5E1] text-[#334155]';
+            }
           }
 
           return (
@@ -163,10 +225,12 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
               onPointerDown={(e) => handlePointerDown(e, key.midi)}
               onPointerUp={(e) => handlePointerRelease(e, key.midi)}
               onPointerCancel={(e) => handlePointerRelease(e, key.midi)}
-              className={`piano-surface relative flex-1 h-full border-r border-[#CBD5E1] last:border-r-0 rounded-b-xl flex flex-col items-center justify-end pb-2 sm:pb-3 transition-transform duration-75 focus:outline-none ${bgClass}`}
+              className={`piano-surface relative flex-1 h-full last:border-r-0 rounded-b-xl flex flex-col items-center justify-end pb-2 sm:pb-3 transition-transform duration-75 focus:outline-none ${keyClass}`}
             >
               {showKeyHints && (
-                <span className="hidden md:inline-block text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-600 mb-1">
+                <span
+                  className={`hidden md:inline-block text-[10px] font-extrabold mb-0.5 ${hintBadgeClass}`}
+                >
                   {key.keyboardLabel}
                 </span>
               )}
@@ -184,14 +248,41 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
         const isActive = activeNotes.has(key.midi);
         const isHighlighted = highlightedNotes?.has(key.midi) ?? false;
 
-        let blackClass =
-          'bg-gradient-to-b from-[#2A3942] to-[#131F24] border-b-[5px] border-[#090F12] text-slate-300';
-        if (isActive) {
-          blackClass =
-            'bg-gradient-to-b from-[#1CB0F6] to-[#0284C7] border-b-[2px] border-[#0369A1] translate-y-[2px] text-white';
-        } else if (isHighlighted) {
-          blackClass =
-            'bg-gradient-to-b from-[#58CC02] to-[#3B9A00] border-b-[5px] border-[#276800] text-white';
+        let blackClass = '';
+        if (theme === 'classic') {
+          if (isActive) {
+            blackClass =
+              'bg-gradient-to-b from-[#0284C7] via-[#0369A1] to-[#0C4A6E] border-x border-[#075985] border-b-[3px] border-b-[#082F49] translate-y-[3px] text-white shadow-[0_2px_4px_rgba(0,0,0,0.5)]';
+          } else if (isHighlighted) {
+            blackClass =
+              'bg-gradient-to-b from-[#65A30D] via-[#4D7C0F] to-[#365314] border-x border-[#3F6212] border-b-[7px] border-b-[#1A2E05] text-white shadow-[0_5px_10px_rgba(0,0,0,0.55)]';
+          } else {
+            blackClass =
+              'bg-gradient-to-b from-[#3A3D42] via-[#1C1E22] to-[#0B0C0E] border-x border-[#090A0C] border-b-[8px] border-b-[#030304] text-stone-300 shadow-[0_6px_10px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.22),inset_2px_0_3px_rgba(255,255,255,0.08),inset_-2px_0_3px_rgba(0,0,0,0.6)]';
+          }
+        } else if (theme === 'neon') {
+          if (isActive) {
+            blackClass =
+              'bg-gradient-to-b from-[#E879F9] to-[#9333EA] border-x border-[#F0ABFC] border-b-[3px] border-b-[#581C87] translate-y-[2px] text-white shadow-[0_0_20px_rgba(206,130,255,0.9)]';
+          } else if (isHighlighted) {
+            blackClass =
+              'bg-gradient-to-b from-[#58CC02] to-[#15803D] border-x border-[#86EFAC] border-b-[6px] border-b-[#14532D] text-white shadow-[0_0_14px_rgba(88,204,2,0.75)]';
+          } else {
+            blackClass =
+              'bg-gradient-to-b from-[#231942] via-[#17112B] to-[#0D091A] border-x border-[#CE82FF]/40 border-b-[6px] border-b-[#090612] text-purple-200/85 shadow-[0_4px_12px_rgba(0,0,0,0.7)]';
+          }
+        } else {
+          // 'duo'
+          if (isActive) {
+            blackClass =
+              'bg-gradient-to-b from-[#1CB0F6] to-[#0284C7] border-x border-[#090F12] border-b-[2px] border-b-[#0369A1] translate-y-[2px] text-white';
+          } else if (isHighlighted) {
+            blackClass =
+              'bg-gradient-to-b from-[#58CC02] to-[#3B9A00] border-x border-[#090F12] border-b-[5px] border-b-[#276800] text-white';
+          } else {
+            blackClass =
+              'bg-gradient-to-b from-[#2A3942] to-[#131F24] border-x border-[#090F12] border-b-[5px] border-b-[#090F12] text-slate-300 shadow-lg';
+          }
         }
 
         return (
@@ -205,7 +296,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
             onPointerDown={(e) => handlePointerDown(e, key.midi)}
             onPointerUp={(e) => handlePointerRelease(e, key.midi)}
             onPointerCancel={(e) => handlePointerRelease(e, key.midi)}
-            className={`piano-surface absolute top-0 h-[58%] z-10 rounded-b-lg border-x border-[#090F12] shadow-lg flex flex-col items-center justify-end pb-1.5 transition-transform duration-75 focus:outline-none ${blackClass}`}
+            className={`piano-surface absolute top-0 h-[58%] z-10 rounded-b-lg flex flex-col items-center justify-end pb-1.5 transition-transform duration-75 focus:outline-none ${blackClass}`}
           >
             {showKeyHints && (
               <span className="hidden md:inline-block text-[9px] font-extrabold opacity-80 leading-none mb-0.5">

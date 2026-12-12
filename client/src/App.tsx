@@ -12,7 +12,12 @@ import type { PlayerScorePayload, RoomState } from '@shared/protocol';
 import { pianoAudio } from './audio/pianoAudio';
 import { FallingNotesGame } from './components/FallingNotesGame';
 import { LobbyView } from './components/LobbyView';
-import { PianoKeyboard, type NotationMode } from './components/PianoKeyboard';
+import {
+  PIANO_THEMES,
+  PianoKeyboard,
+  type NotationMode,
+  type PianoTheme,
+} from './components/PianoKeyboard';
 import { ResultsView } from './components/ResultsView';
 import { getSongById, SONGS } from './data/songs';
 import { getSocket } from './services/socketClient';
@@ -28,6 +33,11 @@ export const App: React.FC = () => {
   const [selectedSongId, setSelectedSongId] = useState(SONGS[0].id);
   const [speedMultiplier, setSpeedMultiplier] = useState(1);
   const [notationMode, setNotationMode] = useState<NotationMode>('solfege');
+  const [pianoTheme, setPianoTheme] = useState<PianoTheme>(() => {
+    const saved = localStorage.getItem('pianomatch_keyboard_theme');
+    if (saved === 'classic' || saved === 'neon' || saved === 'duo') return saved;
+    return 'classic';
+  });
   const [showKeyHints, setShowKeyHints] = useState(true);
 
   const [connected, setConnected] = useState(false);
@@ -48,6 +58,17 @@ export const App: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('pianomatch_name', playerName);
   }, [playerName]);
+
+  useEffect(() => {
+    localStorage.setItem('pianomatch_keyboard_theme', pianoTheme);
+  }, [pianoTheme]);
+
+  const cyclePianoTheme = useCallback(() => {
+    setPianoTheme((prev) => {
+      const idx = PIANO_THEMES.findIndex((t) => t.id === prev);
+      return PIANO_THEMES[(idx + 1) % PIANO_THEMES.length].id;
+    });
+  }, []);
 
   const startCountdownTimer = useCallback((seconds: number) => {
     if (countdownIntervalRef.current) {
@@ -294,6 +315,7 @@ export const App: React.FC = () => {
         song={currentSong}
         speedMultiplier={speedMultiplier}
         notationMode={notationMode}
+        pianoTheme={pianoTheme}
         showKeyHints={showKeyHints}
         players={room?.players}
         localPlayerId={localPlayerId}
@@ -301,6 +323,7 @@ export const App: React.FC = () => {
         onToggleNotation={() =>
           setNotationMode((m) => (m === 'solfege' ? 'note' : 'solfege'))
         }
+        onCyclePianoTheme={cyclePianoTheme}
         onScoreUpdate={handleScoreUpdate}
         onFinish={handleGameFinish}
         onExit={handleExitToHome}
@@ -391,6 +414,27 @@ export const App: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#131F24] border border-[#233741]">
+                {PIANO_THEMES.map((t) => {
+                  const active = pianoTheme === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setPianoTheme(t.id)}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                        active
+                          ? 'bg-[#1CB0F6] text-[#0F191E] shadow'
+                          : 'text-slate-300 hover:text-white'
+                      }`}
+                      title={t.label}
+                    >
+                      {t.emoji} {t.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
               <button
                 type="button"
                 onClick={() =>
@@ -541,6 +585,7 @@ export const App: React.FC = () => {
             activeNotes={sandboxActiveNotes}
             notationMode={notationMode}
             showKeyHints={showKeyHints}
+            theme={pianoTheme}
             onNoteOn={(midi) => {
               void pianoAudio.unlock();
               pianoAudio.noteOn(midi, 0.85);
