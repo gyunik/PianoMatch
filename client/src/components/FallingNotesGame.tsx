@@ -28,11 +28,22 @@ interface FallingNotesGameProps {
   onExit: () => void;
 }
 
+type NoteFigure = 'whole' | 'half' | 'quarter' | 'eighth' | 'sixteenth';
+
+function getNoteFigure(beats: number): NoteFigure {
+  if (beats >= 3.5) return 'whole';
+  if (beats >= 1.75) return 'half';
+  if (beats >= 0.85) return 'quarter';
+  if (beats >= 0.45) return 'eighth';
+  return 'sixteenth';
+}
+
 interface RuntimeNote {
   id: string;
   midi: number;
   timeMs: number;
   durationMs: number;
+  beats: number;
   status: 'pending' | 'hit' | 'missed';
   judgment?: 'perfect' | 'good';
 }
@@ -136,6 +147,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
       midi: n.midi,
       timeMs: n.timeMs / speedMultiplier,
       durationMs: n.durationMs / speedMultiplier,
+      beats: n.beats ?? 1,
       status: 'pending',
     }));
   }, [song, speedMultiplier]);
@@ -379,7 +391,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
       ctx.stroke();
       ctx.restore();
 
-      // 4. Falling glassmorphic glowing notes
+      // 4. Falling glowing musical note figures
       for (const note of sim.notes) {
         if (note.status === 'hit') continue;
         const timeUntilHit = note.timeMs - elapsedMs;
@@ -392,164 +404,212 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         const bounds = getKeyLaneBounds(keyDef);
         const pad = keyDef.isBlack ? 1.5 : 3;
         const x = (bounds.leftPct / 100) * width + pad;
-        const w = Math.max(12, (bounds.widthPct / 100) * width - pad * 2);
+        const w = Math.max(14, (bounds.widthPct / 100) * width - pad * 2);
 
         const bottomY = hitLineY - timeUntilHit * pxPerMs;
-        const pillH = Math.max(32, Math.min(130, note.durationMs * pxPerMs));
-        const topY = bottomY - pillH;
+        const figure = getNoteFigure(note.beats);
+        const isHollow = figure === 'whole' || figure === 'half';
+        const hasStem = figure !== 'whole';
+        const flagCount =
+          figure === 'eighth' ? 1 : figure === 'sixteenth' ? 2 : 0;
+
+        const rx = Math.max(10, Math.min(20, w * 0.42));
+        const ry = rx * 0.72;
+        const headX = x + w / 2 - (hasStem ? rx * 0.14 : 0);
+        const headY = bottomY - ry;
+        const tilt = -0.32;
+
+        const stemH = hasStem ? Math.max(32, rx * 2.7) : 0;
+        const stemW = Math.max(2.6, rx * 0.22);
+        const stemX = headX + rx * 0.84;
+        const stemBottomY = headY - ry * 0.22;
+        const stemTopY = stemBottomY - stemH;
 
         const isMissed = note.status === 'missed';
         const isBlack = keyDef.isBlack;
         const inHitZone = !isMissed && Math.abs(timeUntilHit) <= GOOD_WINDOW_MS;
         const neonCyan = isNeonStage && (inHitZone || keyDef.midi % 2 === 1);
 
-        // Subtle upward comet trail above the tile
+        const glowColor = isMissed
+          ? 'rgba(244, 63, 94, 0.85)'
+          : isNeonStage
+            ? neonCyan
+              ? 'rgba(34, 211, 238, 0.9)'
+              : 'rgba(236, 72, 153, 0.9)'
+            : inHitZone
+              ? 'rgba(250, 204, 21, 0.88)'
+              : isBlack
+                ? 'rgba(192, 132, 252, 0.78)'
+                : 'rgba(74, 222, 128, 0.8)';
+
+        const rimColor = isMissed
+          ? 'rgba(253, 164, 175, 0.92)'
+          : isNeonStage
+            ? neonCyan
+              ? 'rgba(165, 243, 252, 0.96)'
+              : 'rgba(251, 207, 232, 0.96)'
+            : isVintageStage
+              ? isBlack
+                ? 'rgba(253, 230, 138, 0.92)'
+                : 'rgba(217, 249, 157, 0.92)'
+              : inHitZone
+                ? 'rgba(254, 240, 138, 0.98)'
+                : isBlack
+                  ? 'rgba(233, 213, 255, 0.9)'
+                  : 'rgba(187, 247, 208, 0.95)';
+
+        // Subtle upward comet trail behind the note
         if (!isMissed) {
-          const trailH = Math.min(54, pillH * 0.9);
-          const trailGrad = ctx.createLinearGradient(0, topY, 0, topY - trailH);
+          const trailTop = (hasStem ? stemTopY : headY - ry) - 42;
+          const trailBottom = headY;
+          const trailGrad = ctx.createLinearGradient(0, trailBottom, 0, trailTop);
           trailGrad.addColorStop(
             0,
             isNeonStage
               ? neonCyan
-                ? 'rgba(34, 211, 238, 0.3)'
-                : 'rgba(236, 72, 153, 0.3)'
+                ? 'rgba(34, 211, 238, 0.24)'
+                : 'rgba(236, 72, 153, 0.24)'
               : isBlack
-                ? 'rgba(206, 130, 255, 0.24)'
-                : 'rgba(74, 222, 128, 0.24)'
+                ? 'rgba(206, 130, 255, 0.2)'
+                : 'rgba(74, 222, 128, 0.2)'
           );
           trailGrad.addColorStop(1, 'rgba(74, 222, 128, 0)');
           ctx.fillStyle = trailGrad;
-          ctx.fillRect(x + w * 0.12, topY - trailH, w * 0.76, trailH);
+          ctx.fillRect(headX - rx * 0.9, trailTop, rx * 1.8, trailBottom - trailTop);
         }
 
-        const r = Math.min(10, w / 3.2);
-
-        // Outer glow
-        ctx.save();
-        ctx.shadowColor = isMissed
-          ? 'rgba(244, 63, 94, 0.75)'
-          : isNeonStage
-            ? neonCyan
-              ? 'rgba(34, 211, 238, 0.85)'
-              : 'rgba(236, 72, 153, 0.85)'
-            : inHitZone
-              ? 'rgba(250, 204, 21, 0.8)'
-              : isBlack
-                ? 'rgba(192, 132, 252, 0.65)'
-                : 'rgba(74, 222, 128, 0.65)';
-        ctx.shadowBlur = inHitZone || isNeonStage ? 16 : 12;
-
         // Glass body gradient
-        const bodyGrad = ctx.createLinearGradient(x, topY, x, bottomY);
+        const bodyGrad = ctx.createLinearGradient(
+          headX - rx,
+          stemTopY,
+          headX + rx,
+          headY + ry
+        );
         if (isMissed) {
-          bodyGrad.addColorStop(0, 'rgba(225, 29, 72, 0.58)');
-          bodyGrad.addColorStop(1, 'rgba(136, 19, 55, 0.72)');
+          bodyGrad.addColorStop(0, 'rgba(251, 113, 133, 0.85)');
+          bodyGrad.addColorStop(1, 'rgba(190, 18, 60, 0.92)');
         } else if (isNeonStage) {
           if (neonCyan) {
-            bodyGrad.addColorStop(0, 'rgba(103, 232, 249, 0.85)');
-            bodyGrad.addColorStop(0.5, 'rgba(6, 182, 212, 0.72)');
-            bodyGrad.addColorStop(1, 'rgba(14, 116, 144, 0.88)');
+            bodyGrad.addColorStop(0, 'rgba(103, 232, 249, 0.92)');
+            bodyGrad.addColorStop(1, 'rgba(14, 116, 144, 0.94)');
           } else {
-            bodyGrad.addColorStop(0, 'rgba(244, 114, 182, 0.86)');
-            bodyGrad.addColorStop(0.5, 'rgba(219, 39, 119, 0.74)');
-            bodyGrad.addColorStop(1, 'rgba(131, 24, 67, 0.9)');
+            bodyGrad.addColorStop(0, 'rgba(244, 114, 182, 0.92)');
+            bodyGrad.addColorStop(1, 'rgba(131, 24, 67, 0.94)');
           }
         } else if (isVintageStage) {
           if (isBlack) {
-            bodyGrad.addColorStop(0, 'rgba(245, 158, 11, 0.85)');
-            bodyGrad.addColorStop(0.5, 'rgba(180, 83, 9, 0.75)');
-            bodyGrad.addColorStop(1, 'rgba(120, 53, 15, 0.9)');
+            bodyGrad.addColorStop(0, 'rgba(245, 158, 11, 0.92)');
+            bodyGrad.addColorStop(1, 'rgba(120, 53, 15, 0.94)');
           } else {
-            bodyGrad.addColorStop(0, 'rgba(190, 242, 100, 0.82)');
-            bodyGrad.addColorStop(0.5, 'rgba(132, 204, 22, 0.72)');
-            bodyGrad.addColorStop(1, 'rgba(63, 98, 18, 0.88)');
+            bodyGrad.addColorStop(0, 'rgba(190, 242, 100, 0.9)');
+            bodyGrad.addColorStop(1, 'rgba(63, 98, 18, 0.92)');
           }
         } else if (isBlack) {
-          bodyGrad.addColorStop(0, 'rgba(192, 132, 252, 0.85)');
-          bodyGrad.addColorStop(0.5, 'rgba(147, 51, 234, 0.72)');
-          bodyGrad.addColorStop(1, 'rgba(88, 28, 135, 0.88)');
+          bodyGrad.addColorStop(0, 'rgba(192, 132, 252, 0.92)');
+          bodyGrad.addColorStop(1, 'rgba(88, 28, 135, 0.94)');
         } else if (inHitZone) {
-          bodyGrad.addColorStop(0, 'rgba(163, 230, 53, 0.9)');
-          bodyGrad.addColorStop(0.5, 'rgba(34, 197, 94, 0.8)');
-          bodyGrad.addColorStop(1, 'rgba(21, 128, 61, 0.92)');
+          bodyGrad.addColorStop(0, 'rgba(190, 242, 100, 0.95)');
+          bodyGrad.addColorStop(1, 'rgba(21, 128, 61, 0.95)');
         } else {
-          bodyGrad.addColorStop(0, 'rgba(110, 231, 183, 0.82)');
-          bodyGrad.addColorStop(0.45, 'rgba(34, 197, 94, 0.74)');
-          bodyGrad.addColorStop(1, 'rgba(20, 83, 45, 0.88)');
+          bodyGrad.addColorStop(0, 'rgba(110, 231, 183, 0.92)');
+          bodyGrad.addColorStop(0.5, 'rgba(34, 197, 94, 0.86)');
+          bodyGrad.addColorStop(1, 'rgba(20, 83, 45, 0.94)');
         }
 
-        ctx.fillStyle = bodyGrad;
-        ctx.beginPath();
-        ctx.roundRect(x, topY, w, pillH, r);
-        ctx.fill();
-        ctx.restore();
+        ctx.save();
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = inHitZone || isNeonStage ? 18 : 14;
 
-        // Top inner glass highlight
-        const glossGrad = ctx.createLinearGradient(0, topY, 0, topY + pillH * 0.45);
-        glossGrad.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
-        glossGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = glossGrad;
-        ctx.beginPath();
-        ctx.roundRect(x + 2, topY + 2, w - 4, Math.max(8, pillH * 0.42), [
-          Math.max(2, r - 2),
-          Math.max(2, r - 2),
-          2,
-          2,
-        ]);
-        ctx.fill();
+        // Draw stem + flags (corchetes)
+        if (hasStem) {
+          ctx.fillStyle = bodyGrad;
+          ctx.strokeStyle = rimColor;
+          ctx.lineWidth = 1.4;
 
-        // Luminous rim border
-        ctx.strokeStyle = isMissed
-          ? 'rgba(253, 164, 175, 0.75)'
-          : isNeonStage
-            ? neonCyan
-              ? 'rgba(165, 243, 252, 0.95)'
-              : 'rgba(251, 207, 232, 0.95)'
-            : inHitZone
-              ? 'rgba(254, 240, 138, 0.95)'
-              : isBlack
-                ? 'rgba(233, 213, 255, 0.82)'
-                : 'rgba(217, 249, 157, 0.85)';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.roundRect(x + 0.8, topY + 0.8, w - 1.6, pillH - 1.6, r);
-        ctx.stroke();
+          ctx.beginPath();
+          ctx.roundRect(stemX - stemW / 2, stemTopY, stemW, stemH, stemW / 2);
+          ctx.fill();
+          ctx.stroke();
 
-        // Mini waveform bars inside Neon tiles
-        if (isNeonStage && !isMissed && pillH >= 32 && w >= 24) {
-          const bars = 7;
-          const barW = 2;
-          const gap = 2.5;
-          const totalW = bars * barW + (bars - 1) * gap;
-          const startX = x + (w - totalW) / 2;
-          const centerY = topY + pillH * 0.38;
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-          for (let b = 0; b < bars; b++) {
-            const bh = (b === 3 ? 11 : b === 2 || b === 4 ? 8 : b === 1 || b === 5 ? 5 : 3);
-            ctx.fillRect(startX + b * (barW + gap), centerY - bh / 2, barW, bh);
+          for (let f = 0; f < flagCount; f++) {
+            const fy = stemTopY + f * (stemH * 0.27);
+            const flagW = Math.max(10, rx * 1.05);
+            const flagDrop = stemH * 0.56;
+
+            ctx.beginPath();
+            ctx.moveTo(stemX + stemW / 2 - 0.5, fy);
+            ctx.bezierCurveTo(
+              stemX + flagW * 0.95,
+              fy + flagDrop * 0.25,
+              stemX + flagW * 1.05,
+              fy + flagDrop * 0.65,
+              stemX + flagW * 0.35,
+              fy + flagDrop
+            );
+            ctx.bezierCurveTo(
+              stemX + flagW * 0.72,
+              fy + flagDrop * 0.58,
+              stemX + flagW * 0.58,
+              fy + flagDrop * 0.34,
+              stemX + stemW / 2 - 0.5,
+              fy + stemH * 0.22
+            );
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
           }
         }
 
-        // Centered glowing label inside tile
-        if (pillH >= 24 && w >= 18) {
-          const label =
-            notationMode === 'solfege'
-              ? keyDef.solfege.replace(/\d+$/, '')
-              : keyDef.note.replace(/\d+$/, '');
+        // Draw tilted oval notehead
+        ctx.beginPath();
+        ctx.ellipse(headX, headY, rx, ry, tilt, 0, Math.PI * 2);
+        if (isHollow) {
+          ctx.fillStyle = 'rgba(13, 25, 32, 0.72)';
+          ctx.fill();
+          ctx.strokeStyle = rimColor;
+          ctx.lineWidth = 2.8;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = bodyGrad;
+          ctx.fill();
+          ctx.strokeStyle = rimColor;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Inner top highlight on filled noteheads
+        if (!isHollow) {
           ctx.save();
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-          ctx.shadowBlur = 4;
-          ctx.fillStyle = isMissed ? '#FFE4E6' : '#FFFFFF';
-          ctx.font = `800 ${w < 28 ? 11 : 13}px Nunito, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const textY =
-            isNeonStage && !isMissed && pillH >= 32
-              ? topY + pillH * 0.72
-              : topY + pillH / 2;
-          ctx.fillText(label, x + w / 2, textY);
+          ctx.beginPath();
+          ctx.ellipse(
+            headX - rx * 0.14,
+            headY - ry * 0.28,
+            rx * 0.55,
+            ry * 0.34,
+            tilt,
+            0,
+            Math.PI * 2
+          );
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+          ctx.fill();
           ctx.restore();
         }
+
+        // Note letter / solfege inside notehead
+        const label =
+          notationMode === 'solfege'
+            ? keyDef.solfege.replace(/\d+$/, '')
+            : keyDef.note.replace(/\d+$/, '');
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+        ctx.shadowBlur = 4;
+        ctx.fillStyle = isMissed ? '#FFE4E6' : '#FFFFFF';
+        ctx.font = `900 ${w < 26 ? 10 : 12}px Nunito, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, headX, headY + 0.5);
+        ctx.restore();
       }
 
       // 5. Particles

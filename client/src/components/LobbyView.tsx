@@ -10,7 +10,12 @@ import {
   Users,
 } from 'lucide-react';
 import { MAX_PLAYERS, type RoomState } from '@shared/protocol';
-import { SONGS } from '../data/songs';
+import {
+  getSongById,
+  getSongsByLevel,
+  SONG_LEVELS,
+  type SongDifficulty,
+} from '../data/songs';
 
 interface LobbyViewProps {
   room: RoomState;
@@ -38,6 +43,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onLeaveRoom,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [activeLevel, setActiveLevel] = useState<SongDifficulty>(
+    () => getSongById(room.songId).difficulty
+  );
+  const visibleSongs = getSongsByLevel(activeLevel);
 
   const me = room.players.find((p) => p.id === localPlayerId);
   const isHost = Boolean(me?.isHost);
@@ -216,8 +225,30 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {SONGS.map((song) => {
+            {/* Level tabs */}
+            <div className="grid grid-cols-3 gap-2">
+              {SONG_LEVELS.map((lvl) => {
+                const active = activeLevel === lvl.id;
+                return (
+                  <button
+                    key={lvl.id}
+                    type="button"
+                    onClick={() => setActiveLevel(lvl.id)}
+                    className={`py-2 px-3 rounded-xl border-2 text-xs font-black transition-all ${
+                      active
+                        ? 'bg-[#1D3540] text-white'
+                        : 'bg-[#131F24] border-[#233741] text-slate-400 hover:text-slate-200'
+                    }`}
+                    style={{ borderColor: active ? lvl.accentColor : undefined }}
+                  >
+                    {lvl.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
+              {visibleSongs.map((song) => {
                 const selected = room.songId === song.id;
                 return (
                   <button

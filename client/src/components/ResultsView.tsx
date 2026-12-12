@@ -1,6 +1,15 @@
 import React from 'react';
-import { Award, RotateCcw, Trophy, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  RotateCcw,
+  Target,
+  Trophy,
+  Users,
+} from 'lucide-react';
 import type { PlayerScorePayload, PlayerState } from '@shared/protocol';
+import { calcAccuracy } from '../data/soloProgress';
 import type { SongDef } from '../data/songs';
 
 interface ResultsViewProps {
@@ -11,18 +20,16 @@ interface ResultsViewProps {
   localPlayerId?: string;
   soloStats?: PlayerScorePayload;
   playerName: string;
+  requiredAccuracy?: number;
+  soloPassed?: boolean;
+  nextSong?: SongDef | null;
   onReplaySolo: () => void;
+  onNextSong?: () => void;
   onBackToLobby: () => void;
   onExit: () => void;
 }
 
 const MEDALS = ['🥇', '🥈', '🥉', '4°'];
-
-function calcAccuracy(p: PlayerScorePayload): number {
-  const total = p.perfectCount + p.goodCount + p.missCount;
-  if (total === 0) return 100;
-  return Math.round(((p.perfectCount + p.goodCount * 0.6) / total) * 100);
-}
 
 export const ResultsView: React.FC<ResultsViewProps> = ({
   song,
@@ -32,7 +39,11 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   localPlayerId,
   soloStats,
   playerName,
+  requiredAccuracy = 70,
+  soloPassed,
+  nextSong,
   onReplaySolo,
+  onNextSong,
   onBackToLobby,
   onExit,
 }) => {
@@ -63,6 +74,8 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
       ];
 
   const allFinished = !isMultiplayer || players.every((p) => p.finished);
+  const soloAccuracy = !isMultiplayer ? calcAccuracy(rankedPlayers[0]) : 0;
+  const didPassSolo = soloPassed ?? soloAccuracy >= requiredAccuracy;
 
   return (
     <div className="min-h-full w-full bg-[#131F24] px-4 py-8 flex flex-col items-center justify-center">
@@ -131,6 +144,45 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           })}
         </div>
 
+        {!isMultiplayer && (
+          <div
+            className={`p-4 rounded-2xl border-2 flex items-start gap-3 ${
+              didPassSolo
+                ? 'bg-[#58CC02]/15 border-[#58CC02]/50 text-[#D9F99D]'
+                : 'bg-amber-500/15 border-amber-500/40 text-amber-200'
+            }`}
+          >
+            {didPassSolo ? (
+              <CheckCircle2 className="w-5 h-5 text-[#58CC02] shrink-0 mt-0.5" />
+            ) : (
+              <Target className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            )}
+            <div className="text-sm font-bold space-y-0.5">
+              {didPassSolo ? (
+                <>
+                  <div className="font-black text-white">
+                    ¡Canción superada! ({soloAccuracy}% ≥ {requiredAccuracy}%)
+                  </div>
+                  <div className="text-xs text-slate-300">
+                    {nextSong
+                      ? `Siguiente canción desbloqueada: ${nextSong.title}`
+                      : `¡Completaste todas las canciones del nivel ${song.difficulty}!`}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="font-black text-white">
+                    Necesitás {requiredAccuracy}% de precisión para avanzar (lograste {soloAccuracy}%)
+                  </div>
+                  <div className="text-xs text-slate-300">
+                    Volvé a intentarlo o ajustá la precisión mínima en el menú principal.
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           {isMultiplayer ? (
             isHost ? (
@@ -148,14 +200,30 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               </div>
             )
           ) : (
-            <button
-              type="button"
-              onClick={onReplaySolo}
-              className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#58CC02] hover:bg-[#61E002] text-[#0F191E] font-black text-sm uppercase border-b-4 border-[#46A302] active:translate-y-[2px]"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Jugar otra vez
-            </button>
+            <>
+              {didPassSolo && nextSong && onNextSong && (
+                <button
+                  type="button"
+                  onClick={onNextSong}
+                  className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#58CC02] hover:bg-[#61E002] text-[#0F191E] font-black text-sm uppercase border-b-4 border-[#46A302] active:translate-y-[2px]"
+                >
+                  Siguiente: {nextSong.title}
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onReplaySolo}
+                className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-sm uppercase border-b-4 active:translate-y-[2px] ${
+                  didPassSolo && nextSong && onNextSong
+                    ? 'bg-[#1CB0F6] hover:bg-[#38BDF8] text-[#0F191E] border-[#0284C7]'
+                    : 'bg-[#58CC02] hover:bg-[#61E002] text-[#0F191E] border-[#46A302]'
+                }`}
+              >
+                <RotateCcw className="w-4 h-4" />
+                {didPassSolo ? 'Jugar otra vez' : 'Reintentar'}
+              </button>
+            </>
           )}
 
           <button

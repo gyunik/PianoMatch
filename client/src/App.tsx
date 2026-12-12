@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
-  Play,
-  Sparkles,
   Users,
   Wifi,
   WifiOff,
@@ -19,7 +17,21 @@ import {
 } from './components/PianoKeyboard';
 import { ResultsView } from './components/ResultsView';
 import { RotatePhoneOverlay } from './components/RotatePhoneOverlay';
-import { getSongById, SONGS } from './data/songs';
+import { SoloModeCard } from './components/SoloModeCard';
+import {
+  calcAccuracy,
+  clampRequiredAccuracy,
+  DEFAULT_REQUIRED_ACCURACY,
+  loadSoloProgress,
+  recordSoloAttempt,
+  saveSoloProgress,
+  type SoloProgressState,
+} from './data/soloProgress';
+import {
+  getSongById,
+  getSongsByLevel,
+  type SongDifficulty,
+} from './data/songs';
 import { getSocket } from './services/socketClient';
 
 type AppScreen = 'home' | 'lobby' | 'countdown' | 'playing' | 'results';
@@ -30,7 +42,17 @@ export const App: React.FC = () => {
     return localStorage.getItem('pianomatch_name') || 'Pianista';
   });
   const [joinCode, setJoinCode] = useState('');
-  const [selectedSongId, setSelectedSongId] = useState(SONGS[0].id);
+  const [soloProgress, setSoloProgress] = useState<SoloProgressState>(() =>
+    loadSoloProgress()
+  );
+  const [selectedSongId, setSelectedSongId] = useState<string>(() => {
+    const initial = loadSoloProgress();
+    const levelSongs = getSongsByLevel(initial.selectedLevel);
+    const unlocked = initial.unlockedCountByLevel[initial.selectedLevel] ?? 1;
+    const targetIdx = Math.min(unlocked - 1, levelSongs.length - 1);
+    return levelSongs[targetIdx]?.id ?? levelSongs[0].id;
+  });
+  const [lastSoloPassed, setLastSoloPassed] = useState<boolean>(false);
   const [speedMultiplier, setSpeedMultiplier] = useState(1);
   const [notationMode, setNotationMode] = useState<NotationMode>('solfege');
   const [pianoTheme, setPianoTheme] = useState<PianoTheme>(() => {
@@ -62,6 +84,11 @@ export const App: React.FC = () => {
   const [showSandboxPiano, setShowSandboxPiano] = useState(false);
 
   const countdownIntervalRef = useRef<number | null>(null);
+  const soloStartTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    saveSoloProgress(soloProgress);
+  }, [soloProgress]);
 
   useEffect(() => {
     localStorage.setItem('pianomatch_name', playerName);
@@ -223,7 +250,14 @@ export const App: React.FC = () => {
     );
   };
 
-  const handleStartSolo = () => {
+  const handleStartSolo = (songIdOverride?: string) => {
+    if (soloStartTimeoutRef.current) {
+      window.clearTimeout(soloStartTimeoutRef.current);
+      soloStartTimeoutRef.current = null;
+    }
+    if (songIdOverride) {
+      setSelectedSongId(songIdOverride);
+    }
     void pianoAudio.unlock();
     setErrorMsg(null);
     setIsMultiplayer(false);
@@ -231,7 +265,8 @@ export const App: React.FC = () => {
     setSoloStats(undefined);
     setScreen('countdown');
     startCountdownTimer(3);
-    window.setTimeout(() => {
+    soloStartTimeoutRef.current = window.setTimeout(() => {
+      soloStartTimeoutRef.current = null;
       pianoAudio.playTick(true);
       setScreen('playing');
     }, 3000);
@@ -242,12 +277,62 @@ export const App: React.FC = () => {
       window.clearInterval(countdownIntervalRef.current);
       countdownIntervalRef.current = null;
     }
+    if (soloStartTimeoutRef.current) {
+      window.clearTimeout(soloStartTimeoutRef.current);
+      soloStartTimeoutRef.current = null;
+    }
     if (isMultiplayer) {
       getSocket().emit('room:leave');
     }
     setIsMultiplayer(false);
     setRoom(null);
     setScreen('home');
+  };
+
+  const handleSelectSoloLevel = (level: SongDifficulty) => {
+    setSoloProgress((prev) => ({
+      ...prev,
+      selectedLevel: level,
+    }));
+    const levelSongs = getSongsByLevel(level);
+    const unlocked = soloProgress.unlockedCountByLevel[level] ?? 1;
+    const firstUnpassedIdx = levelSongs.findIndex(
+      (s, idx) => idx < unlocked && !soloProgress.passedSongIds[s.id]
+    );
+    const targetIdx =
+      firstUnpassedIdx >= 0
+        ? firstUnpassedIdx
+        : Math.min(unlocked - 1, levelSongs.length - 1);
+    if (levelSongs[targetIdx]) {
+      setSelectedSongId(levelSongs[targetIdx].id);
+    }
+  };
+
+  const handleChangeRequiredAccuracy = (value: number) => {
+    const nextVal = clampRequiredAccuracy(value);
+    setSoloProgress((prev) => ({
+      ...prev,
+      requiredAccuracy: nextVal,
+    }));
+  };
+
+  const handleResetSoloProgress = () => {
+    const resetState: SoloProgressState = {
+      selectedLevel: soloProgress.selectedLevel,
+      requiredAccuracy: DEFAULT_REQUIRED_ACCURACY,
+      unlockedCountByLevel: {
+        Principiante: 1,
+        Intermedio: 1,
+        Avanzado: 1,
+      },
+      bestAccuracyBySong: {},
+      passedSongIds: {},
+    };
+    setSoloProgress(resetState);
+    const firstInLevel = getSongsByLevel(resetState.selectedLevel)[0];
+    if (firstInLevel) {
+      setSelectedSongId(firstInLevel.id);
+    }
   };
 
   const handleScoreUpdate = useCallback(
@@ -265,11 +350,21 @@ export const App: React.FC = () => {
         getSocket().emit('game:scoreUpdate', finalStats);
         setScreen('results');
       } else {
+        const song = getSongById(selectedSongId);
+        const accuracy = calcAccuracy(finalStats);
+        const result = recordSoloAttempt(
+          soloProgress,
+          song.id,
+          song.difficulty,
+          accuracy
+        );
+        setSoloProgress(result.nextState);
+        setLastSoloPassed(result.passed);
         setSoloStats(finalStats);
         setScreen('results');
       }
     },
-    [isMultiplayer]
+    [isMultiplayer, selectedSongId, soloProgress]
   );
 
   const currentSong = getSongById(selectedSongId);
@@ -349,6 +444,13 @@ export const App: React.FC = () => {
     const isHost = Boolean(
       room?.players.find((p) => p.id === localPlayerId)?.isHost
     );
+    const levelSongs = getSongsByLevel(currentSong.difficulty);
+    const currentIdx = levelSongs.findIndex((s) => s.id === currentSong.id);
+    const nextSong =
+      currentIdx >= 0 && currentIdx + 1 < levelSongs.length
+        ? levelSongs[currentIdx + 1]
+        : null;
+
     return (
       <ResultsView
         song={currentSong}
@@ -358,7 +460,13 @@ export const App: React.FC = () => {
         localPlayerId={localPlayerId}
         soloStats={soloStats}
         playerName={playerName}
-        onReplaySolo={handleStartSolo}
+        requiredAccuracy={soloProgress.requiredAccuracy}
+        soloPassed={lastSoloPassed}
+        nextSong={nextSong}
+        onReplaySolo={() => handleStartSolo()}
+        onNextSong={
+          nextSong ? () => handleStartSolo(nextSong.id) : undefined
+        }
         onBackToLobby={() => getSocket().emit('room:backToLobby')}
         onExit={handleExitToHome}
       />
@@ -545,68 +653,17 @@ export const App: React.FC = () => {
             </div>
 
             {/* Solo Practice Card */}
-            <div className="bg-[#16232A]/95 border border-[#263B46] rounded-3xl p-5 flex flex-col justify-between space-y-4 shadow-xl">
-              <div className="space-y-3">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#58CC02]/20 text-[#58CC02] text-xs font-black">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  MODO PRÁCTICA SOLO
-                </div>
-                <h2 className="text-xl font-black text-white">
-                  Elegí una canción
-                </h2>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  {SONGS.map((song) => {
-                    const active = selectedSongId === song.id;
-                    return (
-                      <button
-                        key={song.id}
-                        type="button"
-                        onClick={() => setSelectedSongId(song.id)}
-                        className={`text-left p-3 rounded-2xl border-2 transition-all flex items-end justify-between gap-2 ${
-                          active
-                            ? 'bg-[#1A3326] border-[#58CC02] shadow-[0_0_18px_rgba(88,204,2,0.22)]'
-                            : 'bg-[#101B20] border-[#233741] hover:border-[#34515F]'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="font-black text-xs text-white truncate">
-                            {song.title}
-                          </div>
-                          <div
-                            className="text-[10px] font-extrabold mt-0.5"
-                            style={{ color: song.accentColor }}
-                          >
-                            {song.difficulty} · {song.bpm} BPM
-                          </div>
-                        </div>
-                        <div className="flex items-end gap-[2px] h-4 shrink-0 opacity-85">
-                          {[0.45, 0.9, 0.6, 1, 0.55].map((h, i) => (
-                            <span
-                              key={i}
-                              className="w-[3px] rounded-full"
-                              style={{
-                                height: `${Math.round(h * 14)}px`,
-                                backgroundColor: active ? song.accentColor : '#475569',
-                              }}
-                            />
-                          ))}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleStartSolo}
-                className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#58CC02] hover:bg-[#61E002] text-[#0F191E] font-black text-base uppercase tracking-wide border-b-4 border-[#46A302] shadow-[0_0_24px_rgba(88,204,2,0.3)] active:translate-y-[2px] transition-all"
-              >
-                <Play className="w-5 h-5 fill-current" />
-                Tocar Ahora
-              </button>
-            </div>
+            <SoloModeCard
+              progress={soloProgress}
+              selectedSongId={selectedSongId}
+              speedMultiplier={speedMultiplier}
+              onSelectLevel={handleSelectSoloLevel}
+              onSelectSong={setSelectedSongId}
+              onChangeRequiredAccuracy={handleChangeRequiredAccuracy}
+              onChangeSpeed={setSpeedMultiplier}
+              onResetProgress={handleResetSoloProgress}
+              onStartSolo={(songId) => handleStartSolo(songId)}
+            />
           </div>
         </div>
       </div>
