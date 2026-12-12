@@ -41,7 +41,6 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   const me = room.players.find((p) => p.id === localPlayerId);
   const isHost = Boolean(me?.isHost);
-  const allReady = room.players.every((p) => p.isHost || p.ready);
 
   const copyCode = async () => {
     try {
@@ -100,15 +99,10 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             <button
               type="button"
               onClick={onStartGame}
-              disabled={!allReady}
-              className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-base uppercase tracking-wide border-b-4 transition-all ${
-                allReady
-                  ? 'bg-[#58CC02] hover:bg-[#61E002] text-[#0F191E] border-[#46A302] active:translate-y-[2px]'
-                  : 'bg-[#233741] text-slate-500 border-[#162329] cursor-not-allowed'
-              }`}
+              className="flex items-center gap-2 px-6 py-3 rounded-2xl font-black text-base uppercase tracking-wide border-b-4 transition-all bg-[#58CC02] hover:bg-[#61E002] text-[#0F191E] border-[#46A302] active:translate-y-[2px]"
             >
               <Play className="w-5 h-5 fill-current" />
-              {allReady ? '¡Empezar Duelo!' : 'Esperando jugadores...'}
+              ¡Empezar Duelo! ({room.players.length}/{MAX_PLAYERS})
             </button>
           ) : (
             <button
@@ -154,7 +148,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                       key={`empty-${slotIdx}`}
                       className="flex items-center justify-between px-3.5 py-3 rounded-xl border-2 border-dashed border-[#2A414D] text-slate-500 text-sm font-bold"
                     >
-                      <span>Esperando jugador #{slotIdx + 1}...</span>
+                      <span>Espacio libre #{slotIdx + 1} (opcional)</span>
                       <span className="text-xs">Código: {room.code}</span>
                     </div>
                   );

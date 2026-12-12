@@ -98,14 +98,6 @@ io.on('connection', (socket) => {
     const player = room.players.find((p) => p.id === socket.id);
     if (!player?.isHost) return;
 
-    const allReady = room.players.every((p) => p.isHost || p.ready);
-    if (!allReady) {
-      socket.emit('room:error', {
-        message: 'Esperando a que todos los jugadores marquen "Listo".',
-      });
-      return;
-    }
-
     rooms.resetScoresForMatch(room);
     room.status = 'countdown';
     io.to(room.code).emit('room:state', rooms.toPublicRoom(room));
