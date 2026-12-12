@@ -149,7 +149,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
     theme === 'classic'
       ? 'bg-[#1B120E] border-t-4 border-[#2D1B14]'
       : theme === 'neon'
-        ? 'bg-[#070B14] border-t-2 border-[#1CB0F6]/50'
+        ? 'bg-[#090B1A] border-t-[3px] border-[#22D3EE]'
         : 'bg-[#0D161A] border-t-4 border-[#233741]';
 
   return (
@@ -161,6 +161,17 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
       {/* Classic grand piano red felt strip */}
       {theme === 'classic' && (
         <div className="pointer-events-none absolute top-0 left-0 right-0 h-[6px] z-20 bg-gradient-to-b from-[#7F1D1D] via-[#B91C1C] to-[#450A0A] shadow-[0_2px_4px_rgba(0,0,0,0.65)]" />
+      )}
+
+      {/* Neon LED top light bar */}
+      {theme === 'neon' && (
+        <div
+          className="pointer-events-none absolute top-0 left-0 right-0 h-[6px] z-20 opacity-95 shadow-[0_0_14px_rgba(34,211,238,0.85)]"
+          style={{
+            background:
+              'linear-gradient(90deg, #22D3EE 0%, #E879F9 25%, #22D3EE 50%, #EC4899 75%, #22D3EE 100%)',
+          }}
+        />
       )}
 
       {/* White keys */}
@@ -188,18 +199,18 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
                 'bg-gradient-to-b from-[#FAF8F2] via-[#F4EFE4] to-[#E6DEC9] border-r border-[#B8AA93] border-b-[8px] border-b-[#C7BCA5] text-[#44403C] shadow-[inset_0_2px_4px_rgba(255,255,255,0.9),inset_0_-2px_5px_rgba(0,0,0,0.08)]';
             }
           } else if (theme === 'neon') {
-            hintBadgeClass = 'text-sky-300/75 bg-[#1E293B]/80 px-1.5 py-0.5 rounded';
+            hintBadgeClass = 'text-slate-600 font-bold';
             if (isActive) {
               keyClass =
                 feedback === 'miss'
-                  ? 'bg-gradient-to-b from-[#4C0519] to-[#881337] border-r border-[#FB7185]/40 border-b-[3px] border-b-[#FB7185] translate-y-[3px] text-rose-100 shadow-[0_0_20px_rgba(244,63,94,0.7)]'
-                  : 'bg-gradient-to-b from-[#082F49] to-[#0284C7] border-r border-[#38BDF8]/50 border-b-[3px] border-b-[#38BDF8] translate-y-[3px] text-white shadow-[0_0_22px_rgba(28,176,246,0.8)]';
+                  ? 'bg-gradient-to-b from-[#FECDD3] to-[#FB7185] border-r border-[#94A3B8] border-b-[3px] border-b-[#E11D48] translate-y-[4px] text-[#881337] shadow-[0_0_20px_rgba(244,63,94,0.8)]'
+                  : 'bg-gradient-to-b from-[#ECFEFF] via-[#A5F3FC] to-[#22D3EE] border-r border-[#94A3B8] border-b-[3px] border-b-[#0891B2] translate-y-[4px] text-[#083344] shadow-[0_0_24px_rgba(34,211,238,0.85)]';
             } else if (isHighlighted) {
               keyClass =
-                'bg-gradient-to-b from-[#14532D] to-[#166534] border-r border-[#4ADE80]/40 border-b-[6px] border-b-[#58CC02] text-[#DCFCE7] shadow-[inset_0_0_14px_rgba(88,204,2,0.45)]';
+                'bg-gradient-to-b from-[#FAE8FF] via-[#F5D0FE] to-[#E879F9] border-r border-[#94A3B8] border-b-[7px] border-b-[#C026D3] text-[#4A044E] shadow-[inset_0_4px_12px_rgba(232,121,249,0.55)]';
             } else {
               keyClass =
-                'bg-gradient-to-b from-[#131B2E] via-[#0F172A] to-[#0A101D] border-r border-[#1E293B] border-b-[6px] border-b-[#1E293B] text-sky-200/80 shadow-[inset_0_1px_0_rgba(56,189,248,0.18)]';
+                'bg-gradient-to-b from-[#F8FAFC] via-[#EEF2FF] to-[#DCE6F7] border-r border-[#94A3B8]/80 border-b-[7px] border-b-[#94A3B8] text-[#1E293B] shadow-[inset_0_6px_12px_rgba(56,189,248,0.18),inset_0_-2px_6px_rgba(30,41,59,0.12)]';
             }
           } else {
             // 'duo'
@@ -263,13 +274,13 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
         } else if (theme === 'neon') {
           if (isActive) {
             blackClass =
-              'bg-gradient-to-b from-[#E879F9] to-[#9333EA] border-x border-[#F0ABFC] border-b-[3px] border-b-[#581C87] translate-y-[2px] text-white shadow-[0_0_20px_rgba(206,130,255,0.9)]';
+              'bg-gradient-to-b from-[#F472B6] via-[#DB2777] to-[#831843] border-x border-[#FBCFE8] border-b-[3px] border-b-[#500724] translate-y-[3px] text-white shadow-[0_0_20px_rgba(236,72,153,0.9)]';
           } else if (isHighlighted) {
             blackClass =
-              'bg-gradient-to-b from-[#58CC02] to-[#15803D] border-x border-[#86EFAC] border-b-[6px] border-b-[#14532D] text-white shadow-[0_0_14px_rgba(88,204,2,0.75)]';
+              'bg-gradient-to-b from-[#22D3EE] to-[#0284C7] border-x border-[#A5F3FC] border-b-[7px] border-b-[#083344] text-white shadow-[0_0_16px_rgba(34,211,238,0.8)]';
           } else {
             blackClass =
-              'bg-gradient-to-b from-[#231942] via-[#17112B] to-[#0D091A] border-x border-[#CE82FF]/40 border-b-[6px] border-b-[#090612] text-purple-200/85 shadow-[0_4px_12px_rgba(0,0,0,0.7)]';
+              'bg-gradient-to-b from-[#2E344D] via-[#171B2C] to-[#0B0D18] border-x border-[#38BDF8]/35 border-b-[8px] border-b-[#05060C] text-sky-100/90 shadow-[0_6px_12px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(165,243,252,0.28),inset_2px_0_4px_rgba(232,121,249,0.18)]';
           }
         } else {
           // 'duo'

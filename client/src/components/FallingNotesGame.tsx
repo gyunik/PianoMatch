@@ -88,6 +88,8 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const activeNotesRef = useRef<Set<number>>(new Set());
+  const pianoThemeRef = useRef<PianoTheme>(pianoTheme);
+  pianoThemeRef.current = pianoTheme;
 
   const [activeNotes, setActiveNotes] = useState<Set<number>>(() => new Set());
   const [highlightedNotes, setHighlightedNotes] = useState<Set<number>>(
@@ -258,13 +260,40 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         return nextHighlighted;
       });
 
+      const isNeonStage = pianoThemeRef.current === 'neon';
+
       // 2. Background, lane guides & ambient spotlight beams
       const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, '#070E12');
-      bgGrad.addColorStop(0.65, '#0D1920');
-      bgGrad.addColorStop(1, '#12222A');
+      if (isNeonStage) {
+        bgGrad.addColorStop(0, '#090C1C');
+        bgGrad.addColorStop(0.55, '#171030');
+        bgGrad.addColorStop(1, '#26143E');
+      } else {
+        bgGrad.addColorStop(0, '#070E12');
+        bgGrad.addColorStop(0.65, '#0D1920');
+        bgGrad.addColorStop(1, '#12222A');
+      }
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
+
+      // Subtle background audio waveform silhouette in Neon mode
+      if (isNeonStage) {
+        const waveY = height * 0.56;
+        const barCount = Math.floor(width / 7);
+        for (let i = 0; i < barCount; i++) {
+          const bx = i * 7;
+          const phase = elapsedMs * 0.002 + i * 0.38;
+          const amp =
+            (Math.sin(phase) * 0.5 + 0.5) *
+            (Math.cos(i * 0.14) * 0.5 + 0.5) *
+            34;
+          ctx.fillStyle =
+            i % 2 === 0
+              ? 'rgba(236, 72, 153, 0.11)'
+              : 'rgba(34, 211, 238, 0.11)';
+          ctx.fillRect(bx, waveY - amp, 3, amp * 2);
+        }
+      }
 
       for (const key of PIANO_KEYS) {
         const bounds = getKeyLaneBounds(key);
@@ -360,6 +389,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         const isMissed = note.status === 'missed';
         const isBlack = keyDef.isBlack;
         const inHitZone = !isMissed && Math.abs(timeUntilHit) <= GOOD_WINDOW_MS;
+        const neonCyan = isNeonStage && (inHitZone || keyDef.midi % 2 === 1);
 
         // Subtle upward comet trail above the tile
         if (!isMissed) {
@@ -367,7 +397,13 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           const trailGrad = ctx.createLinearGradient(0, topY, 0, topY - trailH);
           trailGrad.addColorStop(
             0,
-            isBlack ? 'rgba(206, 130, 255, 0.24)' : 'rgba(74, 222, 128, 0.24)'
+            isNeonStage
+              ? neonCyan
+                ? 'rgba(34, 211, 238, 0.3)'
+                : 'rgba(236, 72, 153, 0.3)'
+              : isBlack
+                ? 'rgba(206, 130, 255, 0.24)'
+                : 'rgba(74, 222, 128, 0.24)'
           );
           trailGrad.addColorStop(1, 'rgba(74, 222, 128, 0)');
           ctx.fillStyle = trailGrad;
@@ -379,19 +415,33 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         // Outer glow
         ctx.save();
         ctx.shadowColor = isMissed
-          ? 'rgba(244, 63, 94, 0.7)'
-          : inHitZone
-            ? 'rgba(250, 204, 21, 0.8)'
-            : isBlack
-              ? 'rgba(192, 132, 252, 0.65)'
-              : 'rgba(74, 222, 128, 0.65)';
-        ctx.shadowBlur = inHitZone ? 18 : 12;
+          ? 'rgba(244, 63, 94, 0.75)'
+          : isNeonStage
+            ? neonCyan
+              ? 'rgba(34, 211, 238, 0.85)'
+              : 'rgba(236, 72, 153, 0.85)'
+            : inHitZone
+              ? 'rgba(250, 204, 21, 0.8)'
+              : isBlack
+                ? 'rgba(192, 132, 252, 0.65)'
+                : 'rgba(74, 222, 128, 0.65)';
+        ctx.shadowBlur = inHitZone || isNeonStage ? 16 : 12;
 
         // Glass body gradient
         const bodyGrad = ctx.createLinearGradient(x, topY, x, bottomY);
         if (isMissed) {
           bodyGrad.addColorStop(0, 'rgba(225, 29, 72, 0.58)');
           bodyGrad.addColorStop(1, 'rgba(136, 19, 55, 0.72)');
+        } else if (isNeonStage) {
+          if (neonCyan) {
+            bodyGrad.addColorStop(0, 'rgba(103, 232, 249, 0.85)');
+            bodyGrad.addColorStop(0.5, 'rgba(6, 182, 212, 0.72)');
+            bodyGrad.addColorStop(1, 'rgba(14, 116, 144, 0.88)');
+          } else {
+            bodyGrad.addColorStop(0, 'rgba(244, 114, 182, 0.86)');
+            bodyGrad.addColorStop(0.5, 'rgba(219, 39, 119, 0.74)');
+            bodyGrad.addColorStop(1, 'rgba(131, 24, 67, 0.9)');
+          }
         } else if (isBlack) {
           bodyGrad.addColorStop(0, 'rgba(192, 132, 252, 0.85)');
           bodyGrad.addColorStop(0.5, 'rgba(147, 51, 234, 0.72)');
@@ -429,15 +479,34 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         // Luminous rim border
         ctx.strokeStyle = isMissed
           ? 'rgba(253, 164, 175, 0.75)'
-          : inHitZone
-            ? 'rgba(254, 240, 138, 0.95)'
-            : isBlack
-              ? 'rgba(233, 213, 255, 0.82)'
-              : 'rgba(217, 249, 157, 0.85)';
+          : isNeonStage
+            ? neonCyan
+              ? 'rgba(165, 243, 252, 0.95)'
+              : 'rgba(251, 207, 232, 0.95)'
+            : inHitZone
+              ? 'rgba(254, 240, 138, 0.95)'
+              : isBlack
+                ? 'rgba(233, 213, 255, 0.82)'
+                : 'rgba(217, 249, 157, 0.85)';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.roundRect(x + 0.8, topY + 0.8, w - 1.6, pillH - 1.6, r);
         ctx.stroke();
+
+        // Mini waveform bars inside Neon tiles
+        if (isNeonStage && !isMissed && pillH >= 32 && w >= 24) {
+          const bars = 7;
+          const barW = 2;
+          const gap = 2.5;
+          const totalW = bars * barW + (bars - 1) * gap;
+          const startX = x + (w - totalW) / 2;
+          const centerY = topY + pillH * 0.38;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          for (let b = 0; b < bars; b++) {
+            const bh = (b === 3 ? 11 : b === 2 || b === 4 ? 8 : b === 1 || b === 5 ? 5 : 3);
+            ctx.fillRect(startX + b * (barW + gap), centerY - bh / 2, barW, bh);
+          }
+        }
 
         // Centered glowing label inside tile
         if (pillH >= 24 && w >= 18) {
@@ -449,10 +518,14 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
           ctx.shadowBlur = 4;
           ctx.fillStyle = isMissed ? '#FFE4E6' : '#FFFFFF';
-          ctx.font = `800 ${w < 28 ? 11 : 14}px Nunito, sans-serif`;
+          ctx.font = `800 ${w < 28 ? 11 : 13}px Nunito, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(label, x + w / 2, topY + pillH / 2);
+          const textY =
+            isNeonStage && !isMissed && pillH >= 32
+              ? topY + pillH * 0.72
+              : topY + pillH / 2;
+          ctx.fillText(label, x + w / 2, textY);
           ctx.restore();
         }
       }
