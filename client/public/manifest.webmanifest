@@ -1,0 +1,18 @@
+{
+  "name": "PianoMatch",
+  "short_name": "PianoMatch",
+  "description": "Juego de piano táctil con notas en cascada y duelos online hasta 4 jugadores",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#131F24",
+  "theme_color": "#58CC02",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
