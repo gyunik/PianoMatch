@@ -17,7 +17,11 @@ export interface DrawNoteFigureParams {
   figure: NoteFigure;
   stemDirection: 'up' | 'down';
   label: string;
-  isHollowOverride?: boolean;
+  status?: 'pending' | 'hit' | 'missed';
+  isStaffStyle?: boolean;
+  suppressFlag?: boolean;
+  customStemEndY?: number;
+  alpha?: number;
   isMissed: boolean;
   isBlack: boolean;
   inHitZone: boolean;
@@ -37,6 +41,11 @@ export function drawMusicalNoteFigure({
   figure,
   stemDirection,
   label,
+  status = 'pending',
+  isStaffStyle = false,
+  suppressFlag = false,
+  customStemEndY,
+  alpha = 1,
   isMissed,
   isBlack,
   inHitZone,
@@ -48,46 +57,74 @@ export function drawMusicalNoteFigure({
 }: DrawNoteFigureParams): void {
   const isHollow = figure === 'whole' || figure === 'half';
   const hasStem = figure !== 'whole';
-  const flagCount = figure === 'eighth' ? 1 : figure === 'sixteenth' ? 2 : 0;
+  const flagCount =
+    suppressFlag ? 0 : figure === 'eighth' ? 1 : figure === 'sixteenth' ? 2 : 0;
 
   const tilt = -0.32;
-  const stemH = hasStem ? Math.max(28, rx * 2.65) : 0;
-  const stemW = Math.max(2.5, rx * 0.22);
+  const stemH = hasStem ? Math.max(32, rx * 2.7) : 0;
+  const stemW = Math.max(2.8, rx * 0.22);
 
   const isUp = stemDirection === 'up';
   const stemX = isUp ? headX + rx * 0.84 : headX - rx * 0.84;
   const stemStartY = isUp ? headY - ry * 0.22 : headY + ry * 0.22;
-  const stemEndY = isUp ? stemStartY - stemH : stemStartY + stemH;
+  const stemEndY =
+    customStemEndY !== undefined
+      ? customStemEndY
+      : isUp
+        ? stemStartY - stemH
+        : stemStartY + stemH;
   const stemTopY = Math.min(stemStartY, stemEndY);
   const stemBottomY = Math.max(stemStartY, stemEndY);
+  const isHit = status === 'hit';
 
   const glowColor = isMissed
     ? 'rgba(244, 63, 94, 0.85)'
-    : isNeonStage
-      ? neonCyan
-        ? 'rgba(34, 211, 238, 0.9)'
-        : 'rgba(236, 72, 153, 0.9)'
-      : inHitZone
-        ? 'rgba(250, 204, 21, 0.88)'
-        : isBlack
-          ? 'rgba(192, 132, 252, 0.78)'
-          : 'rgba(74, 222, 128, 0.8)';
+    : isHit
+      ? 'rgba(88, 204, 2, 0.92)'
+      : isStaffStyle
+        ? inHitZone
+          ? 'rgba(250, 204, 21, 0.88)'
+          : isBlack
+            ? 'rgba(192, 132, 252, 0.72)'
+            : 'rgba(56, 189, 248, 0.72)'
+        : isNeonStage
+          ? neonCyan
+            ? 'rgba(34, 211, 238, 0.9)'
+            : 'rgba(236, 72, 153, 0.9)'
+          : inHitZone
+            ? 'rgba(250, 204, 21, 0.88)'
+            : isBlack
+              ? 'rgba(192, 132, 252, 0.78)'
+              : 'rgba(74, 222, 128, 0.8)';
 
   const rimColor = isMissed
     ? 'rgba(253, 164, 175, 0.92)'
-    : isNeonStage
-      ? neonCyan
-        ? 'rgba(165, 243, 252, 0.96)'
-        : 'rgba(251, 207, 232, 0.96)'
-      : isVintageStage
-        ? isBlack
-          ? 'rgba(253, 230, 138, 0.92)'
-          : 'rgba(217, 249, 157, 0.92)'
-        : inHitZone
+    : isHit
+      ? 'rgba(190, 242, 100, 0.98)'
+      : isStaffStyle
+        ? inHitZone
           ? 'rgba(254, 240, 138, 0.98)'
           : isBlack
-            ? 'rgba(233, 213, 255, 0.9)'
-            : 'rgba(187, 247, 208, 0.95)';
+            ? 'rgba(233, 213, 255, 0.92)'
+            : 'rgba(186, 230, 253, 0.95)'
+        : isNeonStage
+          ? neonCyan
+            ? 'rgba(165, 243, 252, 0.96)'
+            : 'rgba(251, 207, 232, 0.96)'
+          : isVintageStage
+            ? isBlack
+              ? 'rgba(253, 230, 138, 0.92)'
+              : 'rgba(217, 249, 157, 0.92)'
+            : inHitZone
+              ? 'rgba(254, 240, 138, 0.98)'
+              : isBlack
+                ? 'rgba(233, 213, 255, 0.9)'
+                : 'rgba(187, 247, 208, 0.95)';
+
+  ctx.save();
+  if (alpha < 1) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  }
 
   // Subtle motion trail
   if (!isMissed && drawTrailDirection === 'up') {
@@ -138,6 +175,21 @@ export function drawMusicalNoteFigure({
   if (isMissed) {
     bodyGrad.addColorStop(0, 'rgba(251, 113, 133, 0.85)');
     bodyGrad.addColorStop(1, 'rgba(190, 18, 60, 0.92)');
+  } else if (isHit) {
+    bodyGrad.addColorStop(0, 'rgba(134, 239, 172, 0.96)');
+    bodyGrad.addColorStop(0.5, 'rgba(88, 204, 2, 0.94)');
+    bodyGrad.addColorStop(1, 'rgba(21, 128, 61, 0.96)');
+  } else if (isStaffStyle) {
+    if (inHitZone) {
+      bodyGrad.addColorStop(0, 'rgba(253, 224, 71, 0.96)');
+      bodyGrad.addColorStop(1, 'rgba(202, 138, 4, 0.94)');
+    } else if (isBlack) {
+      bodyGrad.addColorStop(0, 'rgba(192, 132, 252, 0.94)');
+      bodyGrad.addColorStop(1, 'rgba(107, 33, 168, 0.94)');
+    } else {
+      bodyGrad.addColorStop(0, 'rgba(125, 211, 252, 0.94)');
+      bodyGrad.addColorStop(1, 'rgba(14, 116, 144, 0.94)');
+    }
   } else if (isNeonStage) {
     if (neonCyan) {
       bodyGrad.addColorStop(0, 'rgba(103, 232, 249, 0.92)');
@@ -294,10 +346,63 @@ export function drawMusicalNoteFigure({
   ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
   ctx.shadowBlur = 4;
   ctx.fillStyle = isMissed ? '#FFE4E6' : '#FFFFFF';
-  ctx.font = `900 ${rx < 12 ? 9 : 11}px Nunito, sans-serif`;
+  ctx.font = `900 ${Math.max(10, Math.round(rx * 0.84))}px Nunito, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, headX, headY + 0.5);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+export interface DrawStaffBeamParams {
+  ctx: CanvasRenderingContext2D;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  stemDirection: 'up' | 'down';
+  beamCount: 1 | 2;
+  color: string;
+  glowColor: string;
+  thickness?: number;
+  alpha?: number;
+}
+
+/**
+ * Draws 1 or 2 thick rounded beam bars connecting a group of notes.
+ */
+export function drawStaffBeam({
+  ctx,
+  x1,
+  y1,
+  x2,
+  y2,
+  stemDirection,
+  beamCount,
+  color,
+  glowColor,
+  thickness = 5,
+  alpha = 1,
+}: DrawStaffBeamParams): void {
+  const dir = stemDirection === 'up' ? 1 : -1;
+  ctx.save();
+  if (alpha < 1) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  }
+  ctx.strokeStyle = color;
+  ctx.shadowColor = glowColor;
+  ctx.shadowBlur = 10;
+  ctx.lineWidth = thickness;
+  ctx.lineCap = 'round';
+
+  for (let b = 0; b < beamCount; b++) {
+    const offset = b * (thickness + 3) * dir;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1 + offset);
+    ctx.lineTo(x2, y2 + offset);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 

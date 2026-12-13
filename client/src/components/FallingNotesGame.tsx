@@ -4,12 +4,14 @@ import type { PlayerScorePayload, PlayerState } from '@shared/protocol';
 import { pianoAudio } from '../audio/pianoAudio';
 import {
   drawMusicalNoteFigure,
+  drawStaffBeam,
   drawTrebleClef,
   getNoteFigure,
 } from '../canvas/noteRenderer';
 import { KEY_BY_MIDI, PIANO_KEYS } from '../data/pianoKeys';
 import type { SongDef } from '../data/songs';
 import {
+  buildStaffBeamGroups,
   getTrebleStaffPosition,
   staffStepToY,
   TREBLE_STAFF_LINE_STEPS,
@@ -74,9 +76,10 @@ interface FloatingBanner {
 }
 
 const FALL_WINDOW_MS = 2200;
-const PERFECT_WINDOW_MS = 95;
-const GOOD_WINDOW_MS = 185;
-const MISS_AFTER_MS = 200;
+const STAFF_PX_PER_BEAT = 124;
+const PERFECT_WINDOW_MS = 105;
+const GOOD_WINDOW_MS = 210;
+const MISS_AFTER_MS = 230;
 
 function getComboMultiplier(combo: number): number {
   if (combo >= 20) return 3;
@@ -85,12 +88,19 @@ function getComboMultiplier(combo: number): number {
   return 1;
 }
 
-function getStaffGeometry(width: number, height: number) {
-  const hitLineX = Math.max(108, Math.min(185, width * 0.22));
+function getStaffGeometry(
+  width: number,
+  height: number,
+  bpm: number,
+  speedMultiplier: number
+) {
+  const hitLineX = Math.max(145, Math.min(230, width * 0.22));
+  const clefX = Math.max(44, hitLineX * 0.34);
+  const fadeLeftX = clefX + 32;
   const staffCenterY = height * 0.52;
-  const stepPx = Math.max(6, Math.min(11.5, height * 0.043));
-  const pxPerMs = (width - hitLineX) / FALL_WINDOW_MS;
-  return { hitLineX, staffCenterY, stepPx, pxPerMs };
+  const stepPx = Math.max(7.5, Math.min(15.5, height * 0.056));
+  const pxPerMs = (STAFF_PX_PER_BEAT * bpm * speedMultiplier) / 60000;
+  return { hitLineX, clefX, fadeLeftX, staffCenterY, stepPx, pxPerMs };
 }
 
 export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
@@ -156,7 +166,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
   onScoreUpdateRef.current = onScoreUpdate;
   onFinishRef.current = onFinish;
 
-  // Build scaled notes for current song + speed
+  // Build scaled notes, beam groups & bar lines for current song + speed
   const compiledNotes = useMemo<RuntimeNote[]>(() => {
     return song.notes.map((n) => ({
       id: n.id,
@@ -167,6 +177,12 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
       status: 'pending',
     }));
   }, [song, speedMultiplier]);
+
+  const staffBeams = useMemo(() => buildStaffBeamGroups(song.notes), [song]);
+  const scaledBarLinesMs = useMemo(
+    () => song.barLinesMs.map((t) => t / speedMultiplier),
+    [song, speedMultiplier]
+  );
 
   useEffect(() => {
     const effectiveDurationMs = song.durationMs / speedMultiplier;
@@ -249,7 +265,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
       const isStaffMode = gameModeRef.current === 'staff';
       const hitLineY = height - 18;
       const pxPerMs = hitLineY / FALL_WINDOW_MS;
-      const staffGeo = getStaffGeometry(width, height);
+      const staffGeo = getStaffGeometry(width, height, song.bpm, speedMultiplier);
 
       // 1. Auto-miss passed notes
       const nextHighlighted = new Set<number>();
@@ -345,7 +361,8 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
       }
 
       if (isStaffMode) {
-        const { hitLineX, staffCenterY, stepPx } = staffGeo;
+        const { hitLineX, clefX, fadeLeftX, staffCenterY, stepPx, pxPerMs: staffPxPerMs } =
+          staffGeo;
 
         // Horizontal 5-line Treble Staff
         ctx.strokeStyle = isVintageStage
@@ -360,17 +377,21 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           ctx.stroke();
         }
 
-        // Subtle vertical beat/time grid lines scrolling right-to-left
-        const gridStepPx = 120;
-        const scrollOffset = (elapsedMs * staffGeo.pxPerMs) % gridStepPx;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
-        ctx.lineWidth = 1;
-        const staffTopY = staffStepToY(10, staffCenterY, stepPx);
-        const staffBotY = staffStepToY(-2, staffCenterY, stepPx);
-        for (let gx = width - scrollOffset; gx > hitLineX; gx -= gridStepPx) {
+        // Measure bar lines (every 4 beats) scrolling right-to-left
+        const barTopY = staffStepToY(8, staffCenterY, stepPx);
+        const barBotY = staffStepToY(0, staffCenterY, stepPx);
+        ctx.lineWidth = 1.6;
+        for (const barMs of scaledBarLinesMs) {
+          const bx = hitLineX + (barMs - elapsedMs) * staffPxPerMs;
+          if (bx < fadeLeftX || bx > width + 10) continue;
+          const barAlpha =
+            bx < hitLineX
+              ? Math.max(0, Math.min(1, (bx - fadeLeftX) / (hitLineX - fadeLeftX)))
+              : 1;
+          ctx.strokeStyle = `rgba(148, 163, 184, ${0.46 * barAlpha})`;
           ctx.beginPath();
-          ctx.moveTo(gx, staffTopY);
-          ctx.lineTo(gx, staffBotY);
+          ctx.moveTo(bx, barTopY);
+          ctx.lineTo(bx, barBotY);
           ctx.stroke();
         }
 
@@ -378,7 +399,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
         const gLineY = staffStepToY(2, staffCenterY, stepPx);
         drawTrebleClef(
           ctx,
-          Math.max(36, hitLineX * 0.38),
+          clefX,
           gLineY,
           stepPx,
           isVintageStage ? '#FCD34D' : '#E2E8F0',
@@ -490,43 +511,189 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
       }
 
       // 4. Musical note figures (Cascade or Treble Staff)
-      for (const note of sim.notes) {
-        if (note.status === 'hit') continue;
-        const timeUntilHit = note.timeMs - elapsedMs;
-        if (timeUntilHit > FALL_WINDOW_MS + 350) continue;
-        if (timeUntilHit < -note.durationMs - 400) continue;
+      if (isStaffMode) {
+        const { hitLineX, fadeLeftX, staffCenterY, stepPx, pxPerMs: staffPxPerMs } =
+          staffGeo;
+        const rx = Math.max(11, Math.min(21, stepPx * 1.4));
+        const ry = Math.max(8, Math.min(15, stepPx * 0.96));
+        const minBeamStemH = Math.max(30, rx * 2.45);
 
-        const keyDef = KEY_BY_MIDI.get(note.midi);
-        if (!keyDef) continue;
+        type VisibleStaffNote = {
+          note: RuntimeNote;
+          headX: number;
+          headY: number;
+          stemX: number;
+          alpha: number;
+          stemDirection: 'up' | 'down';
+          isSharp: boolean;
+          ledgerSteps: number[];
+          rawLabel: string;
+          isBlack: boolean;
+          inHitZone: boolean;
+          neonCyan: boolean;
+          suppressFlag: boolean;
+        };
 
-        const figure = getNoteFigure(note.beats);
-        const isMissed = note.status === 'missed';
-        const isBlack = keyDef.isBlack;
-        const inHitZone = !isMissed && Math.abs(timeUntilHit) <= GOOD_WINDOW_MS;
-        const neonCyan = isNeonStage && (inHitZone || keyDef.midi % 2 === 1);
-        const rawLabel =
-          notationMode === 'solfege'
-            ? keyDef.solfege.replace(/\d+$/, '')
-            : keyDef.note.replace(/\d+$/, '');
+        const visibleMap = new Map<string, VisibleStaffNote>();
+        const visibleList: VisibleStaffNote[] = [];
 
-        if (isStaffMode) {
-          const { hitLineX, staffCenterY, stepPx, pxPerMs: staffPxPerMs } = staffGeo;
+        for (const note of sim.notes) {
+          const timeUntilHit = note.timeMs - elapsedMs;
           const headX = hitLineX + timeUntilHit * staffPxPerMs;
-          if (headX < hitLineX - 80 || headX > width + 60) continue;
+          if (headX < fadeLeftX - 16 || headX > width + 60) continue;
+
+          const keyDef = KEY_BY_MIDI.get(note.midi);
+          if (!keyDef) continue;
+
+          const alpha =
+            headX < hitLineX
+              ? Math.max(0, Math.min(1, (headX - fadeLeftX) / (hitLineX - fadeLeftX)))
+              : 1;
+          if (alpha <= 0.02) continue;
 
           const staffPos = getTrebleStaffPosition(note.midi);
+          const beamMeta = staffBeams.byNoteId.get(note.id);
+          const stemDirection = beamMeta
+            ? beamMeta.stemDirection
+            : staffPos.stemDirection;
           const headY = staffStepToY(staffPos.step, staffCenterY, stepPx);
-          const rx = Math.max(9.5, Math.min(16, stepPx * 1.35));
-          const ry = Math.max(6.5, stepPx * 0.92);
+          const stemX =
+            stemDirection === 'up' ? headX + rx * 0.84 : headX - rx * 0.84;
+          const inHitZone =
+            note.status === 'pending' && Math.abs(timeUntilHit) <= GOOD_WINDOW_MS;
+          const neonCyan = isNeonStage && (inHitZone || keyDef.midi % 2 === 1);
+          const rawLabel =
+            notationMode === 'solfege'
+              ? keyDef.solfege.replace(/\d+$/, '')
+              : keyDef.note.replace(/\d+$/, '');
 
-          // Ledger lines for notes above F5 or below E4
-          if (staffPos.ledgerSteps.length > 0) {
+          const item: VisibleStaffNote = {
+            note,
+            headX,
+            headY,
+            stemX,
+            alpha,
+            stemDirection,
+            isSharp: staffPos.isSharp,
+            ledgerSteps: staffPos.ledgerSteps,
+            rawLabel,
+            isBlack: keyDef.isBlack,
+            inHitZone,
+            neonCyan,
+            suppressFlag: Boolean(beamMeta),
+          };
+          visibleMap.set(note.id, item);
+          visibleList.push(item);
+        }
+
+        // Compute shared stem endpoint Y for beamed groups and render beams
+        const customStemEndById = new Map<string, number>();
+        const beamBarsToDraw: Array<{
+          x1: number;
+          y1: number;
+          x2: number;
+          y2: number;
+          stemDirection: 'up' | 'down';
+          beamCount: 1 | 2;
+          color: string;
+          glowColor: string;
+          alpha: number;
+        }> = [];
+
+        for (const group of staffBeams.groups) {
+          const members = group.noteIds
+            .map((id) => visibleMap.get(id))
+            .filter((m): m is VisibleStaffNote => Boolean(m));
+          if (members.length < 2) {
+            for (const m of members) m.suppressFlag = false;
+            continue;
+          }
+
+          const first = members[0];
+          const last = members[members.length - 1];
+          const isUp = group.stemDirection === 'up';
+
+          const rawY1 = isUp
+            ? first.headY - ry * 0.22 - minBeamStemH
+            : first.headY + ry * 0.22 + minBeamStemH;
+          const rawY2 = isUp
+            ? last.headY - ry * 0.22 - minBeamStemH
+            : last.headY + ry * 0.22 + minBeamStemH;
+
+          // Keep beam slope gentle and ensure every intermediate stem clears its notehead
+          const midY = (rawY1 + rawY2) / 2;
+          const halfDiff = Math.max(-10, Math.min(10, (rawY2 - rawY1) / 2));
+          let y1 = midY - halfDiff;
+          let y2 = midY + halfDiff;
+
+          const spanX = Math.max(1, last.stemX - first.stemX);
+          let shift = 0;
+          for (const m of members) {
+            const t = (m.stemX - first.stemX) / spanX;
+            const lineY = y1 + (y2 - y1) * t;
+            if (isUp) {
+              const requiredMaxY = m.headY - ry * 0.22 - minBeamStemH;
+              if (lineY > requiredMaxY) {
+                shift = Math.min(shift, requiredMaxY - lineY);
+              }
+            } else {
+              const requiredMinY = m.headY + ry * 0.22 + minBeamStemH;
+              if (lineY < requiredMinY) {
+                shift = Math.max(shift, requiredMinY - lineY);
+              }
+            }
+          }
+          y1 += shift;
+          y2 += shift;
+
+          for (const m of members) {
+            const t = (m.stemX - first.stemX) / spanX;
+            customStemEndById.set(m.note.id, y1 + (y2 - y1) * t);
+          }
+
+          const allHit = members.every((m) => m.note.status === 'hit');
+          const anyMissed = members.some((m) => m.note.status === 'missed');
+          const groupAlpha = Math.min(...members.map((m) => m.alpha));
+          const beamColor = allHit
+            ? '#86EFAC'
+            : anyMissed
+              ? '#FDA4AF'
+              : '#BAE6FD';
+          const beamGlow = allHit
+            ? 'rgba(88, 204, 2, 0.85)'
+            : anyMissed
+              ? 'rgba(244, 63, 94, 0.75)'
+              : 'rgba(56, 189, 248, 0.75)';
+
+          beamBarsToDraw.push({
+            x1: first.stemX,
+            y1,
+            x2: last.stemX,
+            y2,
+            stemDirection: group.stemDirection,
+            beamCount: group.beamCount,
+            color: beamColor,
+            glowColor: beamGlow,
+            alpha: groupAlpha,
+          });
+        }
+
+        // Draw ledger lines + notes
+        for (const item of visibleList) {
+          const { note, headX, headY, ledgerSteps, alpha } = item;
+          const isMissed = note.status === 'missed';
+          const figure = getNoteFigure(note.beats);
+
+          if (ledgerSteps.length > 0) {
             ctx.save();
+            ctx.globalAlpha = alpha;
             ctx.strokeStyle = isMissed
               ? 'rgba(253, 164, 175, 0.7)'
-              : 'rgba(203, 213, 225, 0.72)';
+              : note.status === 'hit'
+                ? 'rgba(134, 239, 172, 0.8)'
+                : 'rgba(203, 213, 225, 0.75)';
             ctx.lineWidth = 1.6;
-            for (const ledgerStep of staffPos.ledgerSteps) {
+            for (const ledgerStep of ledgerSteps) {
               const ly = staffStepToY(ledgerStep, staffCenterY, stepPx);
               ctx.beginPath();
               ctx.moveTo(headX - rx * 1.45, ly);
@@ -543,26 +710,59 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
             rx,
             ry,
             figure,
-            stemDirection: staffPos.stemDirection,
-            label: rawLabel.replace('#', ''),
+            stemDirection: item.stemDirection,
+            label: item.rawLabel.replace('#', ''),
+            status: note.status,
+            isStaffStyle: true,
+            suppressFlag: item.suppressFlag,
+            customStemEndY: customStemEndById.get(note.id),
+            alpha,
             isMissed,
-            isBlack,
-            inHitZone,
+            isBlack: item.isBlack,
+            inHitZone: item.inHitZone,
             isNeonStage,
             isVintageStage,
-            neonCyan,
-            showSharpSymbol: staffPos.isSharp,
-            drawTrailDirection: 'right',
+            neonCyan: item.neonCyan,
+            showSharpSymbol: item.isSharp,
+            drawTrailDirection: 'none',
           });
-        } else {
+        }
+
+        // Draw connecting beam bars on top of stems
+        for (const beam of beamBarsToDraw) {
+          drawStaffBeam({
+            ctx,
+            ...beam,
+          });
+        }
+      } else {
+        for (const note of sim.notes) {
+          if (note.status === 'hit') continue;
+          const timeUntilHit = note.timeMs - elapsedMs;
+          if (timeUntilHit > FALL_WINDOW_MS + 350) continue;
+          if (timeUntilHit < -note.durationMs - 400) continue;
+
+          const keyDef = KEY_BY_MIDI.get(note.midi);
+          if (!keyDef) continue;
+
+          const figure = getNoteFigure(note.beats);
+          const isMissed = note.status === 'missed';
+          const isBlack = keyDef.isBlack;
+          const inHitZone = !isMissed && Math.abs(timeUntilHit) <= GOOD_WINDOW_MS;
+          const neonCyan = isNeonStage && (inHitZone || keyDef.midi % 2 === 1);
+          const rawLabel =
+            notationMode === 'solfege'
+              ? keyDef.solfege.replace(/\d+$/, '')
+              : keyDef.note.replace(/\d+$/, '');
+
           const bounds = getKeyLaneBounds(keyDef);
           const pad = keyDef.isBlack ? 1.5 : 3;
           const x = (bounds.leftPct / 100) * width + pad;
           const w = Math.max(14, (bounds.widthPct / 100) * width - pad * 2);
 
           const bottomY = hitLineY - timeUntilHit * pxPerMs;
-          const rx = Math.max(10, Math.min(20, w * 0.42));
-          const ry = rx * 0.72;
+          const rx = Math.max(11, Math.min(24, w * 0.44));
+          const ry = rx * 0.74;
           const hasStem = figure !== 'whole';
           const headX = x + w / 2 - (hasStem ? rx * 0.14 : 0);
           const headY = bottomY - ry;
@@ -576,6 +776,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
             figure,
             stemDirection: 'up',
             label: rawLabel,
+            status: note.status,
             isMissed,
             isBlack,
             inHitZone,
@@ -654,7 +855,15 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
       cancelAnimationFrame(rafId);
       pianoAudio.stopAll();
     };
-  }, [compiledNotes, notationMode, song.durationMs, speedMultiplier]);
+  }, [
+    compiledNotes,
+    notationMode,
+    scaledBarLinesMs,
+    song.bpm,
+    song.durationMs,
+    speedMultiplier,
+    staffBeams,
+  ]);
 
   const handleNoteOn = useCallback((midi: number, velocity = 0.9) => {
     void pianoAudio.unlock();
@@ -706,7 +915,12 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
       let cx: number;
       let cy: number;
       if (gameModeRef.current === 'staff') {
-        const staffGeo = getStaffGeometry(rect.width, rect.height);
+        const staffGeo = getStaffGeometry(
+          rect.width,
+          rect.height,
+          song.bpm,
+          speedMultiplier
+        );
         const pos = getTrebleStaffPosition(midi);
         cx = staffGeo.hitLineX;
         cy = staffStepToY(pos.step, staffGeo.staffCenterY, staffGeo.stepPx);
@@ -756,7 +970,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
     };
     setHudStats(snapshot);
     onScoreUpdateRef.current(snapshot);
-  }, []);
+  }, [song.bpm, speedMultiplier]);
 
   const handleNoteOff = useCallback((midi: number) => {
     pianoAudio.noteOff(midi);
@@ -793,60 +1007,60 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
   return (
     <div className="flex flex-col h-full w-full bg-[#131F24] overflow-hidden select-none">
       {/* Top HUD */}
-      <header className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#1A2B32] border-b-2 border-[#233741]">
-        <div className="flex items-center gap-2 min-w-0">
+      <header className="flex flex-wrap items-center justify-between gap-2 md:gap-3 px-3 md:px-5 py-2 md:py-2.5 bg-[#1A2B32] border-b-2 border-[#233741]">
+        <div className="flex items-center gap-2 md:gap-3 min-w-0">
           <button
             type="button"
             onClick={onExit}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-slate-200 text-xs font-extrabold border-b-2 border-[#0F191E] active:translate-y-[1px]"
+            className="flex items-center gap-1.5 px-2.5 md:px-3.5 py-1.5 md:py-2 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-slate-200 text-xs md:text-sm font-extrabold border-b-2 border-[#0F191E] active:translate-y-[1px]"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-3.5 h-3.5 md:w-4 md:h-4" />
             <span className="hidden sm:inline">Salir</span>
           </button>
 
           <div className="min-w-0">
-            <div className="text-sm sm:text-base font-black text-white truncate">
+            <div className="text-sm sm:text-base md:text-lg font-black text-white truncate leading-tight">
               {song.title}
             </div>
-            <div className="text-[11px] font-bold text-slate-400">
+            <div className="text-[11px] md:text-xs font-bold text-slate-400">
               {song.difficulty} · {Math.round(song.bpm * speedMultiplier)} BPM
             </div>
           </div>
         </div>
 
         {/* Progress Bar */}
-        <div className="hidden md:flex flex-1 max-w-xs items-center gap-2 mx-2">
-          <div className="w-full h-3 bg-[#0F191E] rounded-full overflow-hidden border border-[#2A414D]">
+        <div className="hidden md:flex flex-1 max-w-sm items-center gap-2.5 mx-3">
+          <div className="w-full h-3 md:h-3.5 bg-[#0F191E] rounded-full overflow-hidden border border-[#2A414D]">
             <div
               className="h-full bg-[#58CC02] transition-all duration-150 rounded-full"
               style={{ width: `${Math.round(hudStats.progress * 100)}%` }}
             />
           </div>
-          <span className="text-xs font-extrabold text-slate-300 w-9 text-right">
+          <span className="text-xs md:text-sm font-extrabold text-slate-300 w-10 text-right">
             {Math.round(hudStats.progress * 100)}%
           </span>
         </div>
 
         {/* Score, Combo & Controls */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2 px-3 py-1 rounded-xl bg-[#0F191E] border border-[#233741]">
+        <div className="flex items-center gap-2 md:gap-2.5">
+          <div className="flex items-center gap-2.5 md:gap-3 px-3 md:px-3.5 py-1 md:py-1.5 rounded-xl bg-[#0F191E] border border-[#233741]">
             <div className="text-right">
-              <div className="text-[10px] uppercase font-extrabold text-slate-400 leading-none">
+              <div className="text-[10px] md:text-[11px] uppercase font-extrabold text-slate-400 leading-none">
                 Puntos
               </div>
-              <div className="text-sm sm:text-base font-black text-[#FFC800] leading-tight">
+              <div className="text-sm sm:text-base md:text-lg font-black text-[#FFC800] leading-tight">
                 {hudStats.score.toLocaleString()}
               </div>
             </div>
-            <div className="h-6 w-px bg-[#233741]" />
+            <div className="h-6 md:h-7 w-px bg-[#233741]" />
             <div className="text-right">
-              <div className="text-[10px] uppercase font-extrabold text-slate-400 leading-none">
+              <div className="text-[10px] md:text-[11px] uppercase font-extrabold text-slate-400 leading-none">
                 Racha
               </div>
-              <div className="text-sm sm:text-base font-black text-[#58CC02] leading-tight">
+              <div className="text-sm sm:text-base md:text-lg font-black text-[#58CC02] leading-tight">
                 {hudStats.combo}x
                 {multiplier > 1 && (
-                  <span className="ml-1 text-[10px] text-[#1CB0F6]">
+                  <span className="ml-1 text-[10px] md:text-xs text-[#1CB0F6]">
                     ({multiplier}×)
                   </span>
                 )}
@@ -856,7 +1070,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
 
           {midiStatus.deviceNames.length > 0 && (
             <div
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#58CC02]/15 border border-[#58CC02]/40 text-[#58CC02] text-xs font-extrabold max-w-[150px]"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 md:px-3 py-1.5 md:py-2 rounded-xl bg-[#58CC02]/15 border border-[#58CC02]/40 text-[#58CC02] text-xs md:text-sm font-extrabold max-w-[165px]"
               title={`Piano USB conectado: ${midiStatus.deviceNames.join(', ')}`}
             >
               <span>🎹</span>
@@ -867,7 +1081,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           <button
             type="button"
             onClick={onToggleGameMode}
-            className="px-2.5 py-1.5 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-xs font-extrabold text-emerald-300 border-b-2 border-[#0F191E]"
+            className="px-2.5 md:px-3.5 py-1.5 md:py-2 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-xs md:text-sm font-extrabold text-emerald-300 border-b-2 border-[#0F191E]"
             title="Cambiar entre Modo Cascada y Modo Pentagrama"
           >
             {gameMode === 'staff' ? '🎼 Pentagrama' : '🎹 Cascada'}
@@ -876,7 +1090,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           <button
             type="button"
             onClick={onCyclePianoTheme}
-            className="px-2.5 py-1.5 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-xs font-extrabold text-amber-200 border-b-2 border-[#0F191E]"
+            className="px-2.5 md:px-3.5 py-1.5 md:py-2 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-xs md:text-sm font-extrabold text-amber-200 border-b-2 border-[#0F191E]"
             title="Cambiar estilo del teclado"
           >
             {currentThemeMeta.emoji} <span className="hidden sm:inline">{currentThemeMeta.shortLabel}</span>
@@ -885,7 +1099,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           <button
             type="button"
             onClick={onToggleNotation}
-            className="px-2.5 py-1.5 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-xs font-extrabold text-sky-300 border-b-2 border-[#0F191E]"
+            className="px-2.5 md:px-3.5 py-1.5 md:py-2 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-xs md:text-sm font-extrabold text-sky-300 border-b-2 border-[#0F191E]"
             title="Cambiar notación Do-Re-Mi / C-D-E"
           >
             {notationMode === 'solfege' ? 'Do Re Mi' : 'C D E'}
@@ -894,13 +1108,13 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           <button
             type="button"
             onClick={toggleMute}
-            className="p-2 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-slate-200 border-b-2 border-[#0F191E]"
+            className="p-2 md:p-2.5 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-slate-200 border-b-2 border-[#0F191E]"
             aria-label={muted ? 'Activar sonido' : 'Silenciar'}
           >
             {muted ? (
-              <VolumeX className="w-4 h-4 text-rose-400" />
+              <VolumeX className="w-4 h-4 md:w-5 md:h-5 text-rose-400" />
             ) : (
-              <Volume2 className="w-4 h-4 text-[#58CC02]" />
+              <Volume2 className="w-4 h-4 md:w-5 md:h-5 text-[#58CC02]" />
             )}
           </button>
         </div>

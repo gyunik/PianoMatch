@@ -160,7 +160,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
 
   return (
     <div
-      className={`piano-surface relative w-full h-32 sm:h-40 md:h-48 select-none overflow-hidden ${containerStyle}`}
+      className={`piano-surface relative w-full h-32 sm:h-40 md:h-60 lg:h-[268px] max-h-[42vh] select-none overflow-hidden ${containerStyle}`}
       role="group"
       aria-label="Teclado de piano táctil de 2 octavas"
     >
@@ -316,12 +316,12 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
             >
               {showKeyHints && (
                 <span
-                  className={`hidden md:inline-block text-[10px] font-extrabold mb-0.5 ${hintBadgeClass}`}
+                  className={`hidden md:inline-block text-[10px] lg:text-xs font-extrabold mb-0.5 ${hintBadgeClass}`}
                 >
                   {key.keyboardLabel}
                 </span>
               )}
-              <span className="text-[10px] sm:text-xs font-extrabold tracking-tight leading-none">
+              <span className="text-[10px] sm:text-xs lg:text-sm font-extrabold tracking-tight leading-none">
                 {getLabel(key)}
               </span>
             </button>
@@ -408,11 +408,11 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
             className={`piano-surface absolute top-0 h-[58%] z-10 rounded-b-lg flex flex-col items-center justify-end pb-1.5 transition-transform duration-75 focus:outline-none ${blackClass}`}
           >
             {showKeyHints && (
-              <span className="hidden md:inline-block text-[9px] font-extrabold opacity-80 leading-none mb-0.5">
+              <span className="hidden md:inline-block text-[9px] lg:text-[11px] font-extrabold opacity-80 leading-none mb-0.5">
                 {key.keyboardLabel}
               </span>
             )}
-            <span className="text-[8px] sm:text-[10px] font-bold leading-none opacity-90">
+            <span className="text-[8px] sm:text-[10px] lg:text-xs font-bold leading-none opacity-90">
               {getLabel(key).replace(/\d+$/, '')}
             </span>
           </button>

@@ -36,6 +36,7 @@ export interface SongNote {
   timeMs: number;
   durationMs: number;
   beats: number;
+  beatStart: number;
 }
 
 export interface SongDef {
@@ -46,6 +47,7 @@ export interface SongDef {
   bpm: number;
   accentColor: string;
   notes: SongNote[];
+  barLinesMs: number[];
   durationMs: number;
 }
 
@@ -102,6 +104,7 @@ function compileSong(
 ): SongDef {
   const msPerBeat = 60000 / bpm;
   let cursorMs = LEAD_IN_MS;
+  let cursorBeats = 0;
   const notes: SongNote[] = [];
 
   steps.forEach(([noteName, beats], index) => {
@@ -113,10 +116,17 @@ function compileSong(
         timeMs: Math.round(cursorMs),
         durationMs: Math.max(150, Math.round(stepMs * 0.82)),
         beats,
+        beatStart: cursorBeats,
       });
     }
     cursorMs += stepMs;
+    cursorBeats += beats;
   });
+
+  const barLinesMs: number[] = [];
+  for (let b = 4; b <= cursorBeats + 0.01; b += 4) {
+    barLinesMs.push(Math.round(LEAD_IN_MS + b * msPerBeat));
+  }
 
   return {
     id,
@@ -126,6 +136,7 @@ function compileSong(
     bpm,
     accentColor,
     notes,
+    barLinesMs,
     durationMs: Math.round(cursorMs + 1200),
   };
 }
@@ -139,7 +150,7 @@ export const SONGS: SongDef[] = [
     'Estrellita',
     'Clásico ideal para entrar en ritmo',
     'Principiante',
-    92,
+    72,
     '#58CC02',
     [
       ['C4', 1], ['C4', 1], ['G4', 1], ['G4', 1],
@@ -164,7 +175,7 @@ export const SONGS: SongDef[] = [
     'Mary tenía un corderito',
     'Tres notas clave para soltar los dedos',
     'Principiante',
-    96,
+    74,
     '#58CC02',
     [
       ['E4', 1], ['D4', 1], ['C4', 1], ['D4', 1],
@@ -184,7 +195,7 @@ export const SONGS: SongDef[] = [
     'Fray Santiago',
     'Canon tradicional con patrones repetidos',
     'Principiante',
-    96,
+    72,
     '#58CC02',
     [
       ['C4', 1], ['D4', 1], ['E4', 1], ['C4', 1],
@@ -204,7 +215,7 @@ export const SONGS: SongDef[] = [
     'El Puente de Londres',
     'Melodía alegre en Do mayor',
     'Principiante',
-    100,
+    76,
     '#1CB0F6',
     [
       ['G4', 1.5], ['A4', 0.5], ['G4', 1], ['F4', 1],
@@ -224,7 +235,7 @@ export const SONGS: SongDef[] = [
     'Rema tu bote',
     'Ascenso suave de escala en Do mayor',
     'Principiante',
-    90,
+    72,
     '#1CB0F6',
     [
       ['C4', 1.5], ['C4', 1.5], ['C4', 1], ['D4', 0.5], ['E4', 1.5],
@@ -240,7 +251,7 @@ export const SONGS: SongDef[] = [
     'Cascabeles',
     'Estribillo clásico ideal para mantener el pulso',
     'Principiante',
-    108,
+    80,
     '#58CC02',
     [
       ['E4', 1], ['E4', 1], ['E4', 2],
@@ -270,7 +281,7 @@ export const SONGS: SongDef[] = [
     'Himno a la Alegría',
     'Beethoven · Fluido y melódico',
     'Principiante',
-    110,
+    82,
     '#1CB0F6',
     [
       ['E4', 1], ['E4', 1], ['F4', 1], ['G4', 1],
@@ -300,7 +311,7 @@ export const SONGS: SongDef[] = [
     'Arroz con Leche',
     'Ronda tradicional con saltos suaves a La4',
     'Principiante',
-    98,
+    76,
     '#58CC02',
     [
       ['C4', 0.5], ['F4', 1], ['A4', 1], ['A4', 1], ['G4', 1], ['F4', 1],
@@ -320,7 +331,7 @@ export const SONGS: SongDef[] = [
     'Cuando los Santos Marchan',
     'Ritmo gospel fácil y pegadizo',
     'Principiante',
-    106,
+    80,
     '#1CB0F6',
     [
       ['C4', 0.5], ['E4', 0.5], ['F4', 0.5], ['G4', 2.5],
@@ -338,7 +349,7 @@ export const SONGS: SongDef[] = [
     'Canción de Cuna (Brahms)',
     'Melodía dulce con primera tecla negra (Sib)',
     'Principiante',
-    82,
+    68,
     '#58CC02',
     [
       ['A4', 0.5], ['A4', 0.5], ['C5', 2],

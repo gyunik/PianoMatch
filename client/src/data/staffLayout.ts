@@ -70,3 +70,104 @@ export function staffStepToY(
 ): number {
   return staffCenterY - (step - 4) * stepPx;
 }
+
+export interface StaffBeamGroup {
+  id: string;
+  noteIds: string[];
+  stemDirection: 'up' | 'down';
+  beamCount: 1 | 2;
+}
+
+export interface NoteBeamMeta {
+  groupId: string;
+  stemDirection: 'up' | 'down';
+}
+
+export interface StaffBeamData {
+  byNoteId: Map<string, NoteBeamMeta>;
+  groups: StaffBeamGroup[];
+}
+
+/**
+ * Groups consecutive eighth/sixteenth notes that fall within the same beat
+ * so they render with shared beams (corcheas agrupadas) like a real score.
+ */
+export function buildStaffBeamGroups(
+  notes: ReadonlyArray<{
+    id: string;
+    midi: number;
+    beatStart: number;
+    beats: number;
+  }>
+): StaffBeamData {
+  const byNoteId = new Map<string, NoteBeamMeta>();
+  const groups: StaffBeamGroup[] = [];
+
+  let currentRun: Array<{
+    id: string;
+    step: number;
+    beatStart: number;
+    beats: number;
+  }> = [];
+
+  const flushRun = () => {
+    if (currentRun.length >= 2) {
+      let minStep = Infinity;
+      let maxStep = -Infinity;
+      let allSixteenth = true;
+      for (const item of currentRun) {
+        if (item.step < minStep) minStep = item.step;
+        if (item.step > maxStep) maxStep = item.step;
+        if (item.beats >= 0.45) allSixteenth = false;
+      }
+
+      const stemDirection: 'up' | 'down' =
+        maxStep - 4 > 4 - minStep ? 'down' : 'up';
+      const groupId = `beam-${currentRun[0].id}`;
+      const noteIds = currentRun.map((n) => n.id);
+
+      groups.push({
+        id: groupId,
+        noteIds,
+        stemDirection,
+        beamCount: allSixteenth ? 2 : 1,
+      });
+
+      for (const id of noteIds) {
+        byNoteId.set(id, { groupId, stemDirection });
+      }
+    }
+    currentRun = [];
+  };
+
+  for (const note of notes) {
+    const isBeamable = note.beats < 0.85;
+    if (!isBeamable) {
+      flushRun();
+      continue;
+    }
+
+    const pos = getTrebleStaffPosition(note.midi);
+    const prev = currentRun[currentRun.length - 1];
+    if (prev) {
+      const sameBeat =
+        Math.floor(prev.beatStart + 0.001) ===
+        Math.floor(note.beatStart + 0.001);
+      const contiguous =
+        Math.abs(prev.beatStart + prev.beats - note.beatStart) < 0.025;
+      if (!sameBeat || !contiguous) {
+        flushRun();
+      }
+    }
+
+    currentRun.push({
+      id: note.id,
+      step: pos.step,
+      beatStart: note.beatStart,
+      beats: note.beats,
+    });
+  }
+
+  flushRun();
+  return { byNoteId, groups };
+}
