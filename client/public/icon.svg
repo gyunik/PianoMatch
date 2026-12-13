@@ -1,125 +1,106 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="pm2-bg" x1="0" y1="0" x2="0.85" y2="1">
-      <stop offset="0%" stop-color="#8AF400" />
-      <stop offset="52%" stop-color="#36D334" />
-      <stop offset="100%" stop-color="#0D9488" />
+    <radialGradient id="pm3-bg" cx="50%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#11301D" />
+      <stop offset="65%" stop-color="#091910" />
+      <stop offset="100%" stop-color="#06100A" />
+    </radialGradient>
+    <linearGradient id="pm3-wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="50%" stop-color="#4ADE80" />
+      <stop offset="100%" stop-color="#22C55E" />
     </linearGradient>
-    <linearGradient id="pm2-beam-cyan" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0%" stop-color="#67E8F9" stop-opacity="0.95" />
-      <stop offset="100%" stop-color="#67E8F9" stop-opacity="0" />
-    </linearGradient>
-    <linearGradient id="pm2-beam-orange" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0%" stop-color="#FB923C" stop-opacity="0.95" />
-      <stop offset="100%" stop-color="#FB923C" stop-opacity="0" />
-    </linearGradient>
-    <linearGradient id="pm2-key-white" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#F8FAFC" />
+    <linearGradient id="pm3-key-white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" />
       <stop offset="82%" stop-color="#E2E8F0" />
       <stop offset="100%" stop-color="#CBD5E1" />
     </linearGradient>
-    <linearGradient id="pm2-key-black" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="pm3-key-black" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#334155" />
-      <stop offset="55%" stop-color="#0F172A" />
+      <stop offset="50%" stop-color="#0F172A" />
       <stop offset="100%" stop-color="#020617" />
     </linearGradient>
-    <clipPath id="pm2-clip">
-      <rect x="4" y="4" width="120" height="120" rx="28" />
+    <clipPath id="pm3-clip">
+      <rect x="6" y="6" width="116" height="116" rx="26" />
     </clipPath>
   </defs>
 
-  <!-- Rounded green icon base -->
-  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#pm2-bg)" stroke="#A3E635" stroke-width="2.5" />
+  <!-- Dark rounded container with neon lime border -->
+  <rect x="5" y="5" width="118" height="118" rx="27" fill="url(#pm3-bg)" stroke="#6EEB00" stroke-width="4" />
 
-  <g clip-path="url(#pm2-clip)">
-    <!-- Subtle 5 staff lines -->
-    <g stroke="rgba(255,255,255,0.34)" stroke-width="1.2">
-      <line x1="12" y1="24" x2="116" y2="24" />
-      <line x1="12" y1="30" x2="116" y2="30" />
-      <line x1="12" y1="36" x2="116" y2="36" />
-      <line x1="12" y1="42" x2="116" y2="42" />
-      <line x1="12" y1="48" x2="116" y2="48" />
+  <g clip-path="url(#pm3-clip)">
+    <!-- 5 Staff lines -->
+    <g stroke="rgba(255,255,255,0.22)" stroke-width="1.2">
+      <line x1="14" y1="27" x2="114" y2="27" />
+      <line x1="14" y1="33" x2="114" y2="33" />
+      <line x1="14" y1="39" x2="114" y2="39" />
+      <line x1="14" y1="45" x2="114" y2="45" />
+      <line x1="14" y1="51" x2="114" y2="51" />
     </g>
-
-    <!-- Sound wave curves across the middle -->
-    <path
-      d="M4 66 Q 28 54, 52 66 T 98 64 T 126 62"
-      fill="none"
-      stroke="rgba(165, 243, 252, 0.55)"
-      stroke-width="2"
-    />
-    <path
-      d="M4 70 Q 34 78, 62 66 T 126 68"
-      fill="none"
-      stroke="rgba(255, 255, 255, 0.35)"
-      stroke-width="1.4"
-    />
 
     <!-- Treble clef (Clave de Sol) -->
-    <g fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M24 38 C 30 34, 32 43, 25 45 C 18 46, 17 34, 25 27 C 30 22, 29 14, 25 14 C 21 14, 23 24, 24 49 C 25 56, 20 57, 19 53" />
+    <g fill="none" stroke="#E2E8F0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M27 42 C 33 38, 35 47, 28 49 C 21 50, 20 38, 28 31 C 33 26, 32 17, 28 17 C 24 17, 26 27, 27 52 C 28 59, 23 60, 22 56" />
     </g>
-    <circle cx="19.2" cy="52.6" r="2" fill="#FFFFFF" />
+    <circle cx="22.2" cy="55.6" r="2.1" fill="#E2E8F0" />
 
-    <!-- Vertical light beams from keys up to notes -->
-    <rect x="44.5" y="45" width="3.2" height="50" fill="url(#pm2-beam-cyan)" />
-    <rect x="82.5" y="34" width="3.2" height="61" fill="url(#pm2-beam-orange)" />
-
-    <!-- Colorful musical notes on staff -->
     <!-- 1. Cyan eighth note -->
     <g fill="#38BDF8" stroke="#BAE6FD" stroke-width="1.1">
-      <ellipse cx="44" cy="48" rx="5.2" ry="3.8" transform="rotate(-18 44 48)" />
-      <rect x="47.4" y="29" width="2.3" height="19" rx="1.1" />
-      <path d="M49 29 C 55 32, 56 38, 52 42 C 54 37, 52 34, 49 33 Z" />
+      <ellipse cx="47" cy="49" rx="5.5" ry="4" transform="rotate(-18 47 49)" />
+      <rect x="50.6" y="29" width="2.4" height="20" rx="1.2" />
+      <path d="M52.2 29 C 59 32, 60 39, 55.5 43 C 57.5 38, 55.5 34.5, 52.2 33.5 Z" />
     </g>
 
     <!-- 2. Yellow quarter note -->
     <g fill="#FACC15" stroke="#FEF08A" stroke-width="1.1">
-      <ellipse cx="64" cy="40" rx="5" ry="3.6" transform="rotate(-18 64 40)" />
-      <rect x="67.2" y="21" width="2.3" height="19" rx="1.1" />
+      <ellipse cx="69" cy="44" rx="5.5" ry="4" transform="rotate(-18 69 44)" />
+      <rect x="72.6" y="23" width="2.4" height="21" rx="1.2" />
     </g>
 
-    <!-- 3. Orange eighth note -->
-    <g fill="#FB923C" stroke="#FED7AA" stroke-width="1.1">
-      <ellipse cx="82" cy="34" rx="5.2" ry="3.8" transform="rotate(-18 82 34)" />
-      <rect x="85.4" y="16" width="2.3" height="18" rx="1.1" />
-      <path d="M87 16 C 93 19, 94 25, 90 29 C 92 24, 90 21, 87 20 Z" />
+    <!-- 3. Coral/Orange hollow half note -->
+    <g stroke="#FB7144" stroke-width="2.4" fill="none">
+      <ellipse cx="91" cy="39" rx="5.4" ry="3.8" transform="rotate(-18 91 39)" />
+      <line x1="95.4" y1="38" x2="95.4" y2="19" stroke-linecap="round" />
     </g>
 
-    <!-- 4. Pink/Magenta quarter note -->
-    <g fill="#EC4899" stroke="#FBCFE8" stroke-width="1.1">
-      <ellipse cx="101" cy="29" rx="4.8" ry="3.5" transform="rotate(-18 101 29)" />
-      <rect x="104" y="29" width="2.3" height="18" rx="1.1" />
-    </g>
+    <!-- Sound waves -->
+    <path
+      d="M14 63 Q 30 70, 46 62 T 78 60 T 114 63"
+      fill="none"
+      stroke="url(#pm3-wave)"
+      stroke-width="2.2"
+      stroke-linecap="round"
+    />
+    <path
+      d="M14 66 Q 34 59, 54 66 T 94 64 T 114 61"
+      fill="none"
+      stroke="rgba(56, 189, 248, 0.45)"
+      stroke-width="1.4"
+      stroke-linecap="round"
+    />
 
-    <!-- 3D Perspective Piano Keyboard at bottom -->
-    <g transform="translate(8, 76)">
-      <!-- Dark keyboard frame -->
-      <polygon points="8,0 104,0 112,48 0,48" fill="#0F172A" />
+    <!-- 3D Perspective Piano Keyboard (7 white + 5 black keys) -->
+    <g transform="translate(10, 74)">
+      <polygon points="8,0 100,0 108,44 0,44" fill="#0F172A" />
 
-      <!-- 6 White keys with perspective bevel -->
-      <polygon points="10,2 25,2 21,42 3,42" fill="url(#pm2-key-white)" stroke="#94A3B8" stroke-width="0.9" />
-      <polygon points="26,2 41,2 39,42 22,42" fill="url(#pm2-key-white)" stroke="#94A3B8" stroke-width="0.9" />
-      <polygon points="42,2 56,2 56,42 40,42" fill="url(#pm2-key-white)" stroke="#94A3B8" stroke-width="0.9" />
-      <polygon points="57,2 71,2 73,42 57,42" fill="url(#pm2-key-white)" stroke="#94A3B8" stroke-width="0.9" />
-      <polygon points="72,2 87,2 91,42 74,42" fill="url(#pm2-key-white)" stroke="#94A3B8" stroke-width="0.9" />
-      <polygon points="88,2 102,2 109,42 92,42" fill="url(#pm2-key-white)" stroke="#94A3B8" stroke-width="0.9" />
+      <!-- 7 white keys -->
+      <polygon points="9,2 21,2 17,37 3,37" fill="url(#pm3-key-white)" stroke="#94A3B8" stroke-width="0.8" />
+      <polygon points="22,2 34,2 32,37 18,37" fill="url(#pm3-key-white)" stroke="#94A3B8" stroke-width="0.8" />
+      <polygon points="35,2 47,2 46,37 33,37" fill="url(#pm3-key-white)" stroke="#94A3B8" stroke-width="0.8" />
+      <polygon points="48,2 60,2 61,37 47,37" fill="url(#pm3-key-white)" stroke="#94A3B8" stroke-width="0.8" />
+      <polygon points="61,2 73,2 76,37 62,37" fill="url(#pm3-key-white)" stroke="#94A3B8" stroke-width="0.8" />
+      <polygon points="74,2 86,2 91,37 77,37" fill="url(#pm3-key-white)" stroke="#94A3B8" stroke-width="0.8" />
+      <polygon points="87,2 99,2 105,37 92,37" fill="url(#pm3-key-white)" stroke="#94A3B8" stroke-width="0.8" />
 
-      <!-- Front lip of white keys -->
-      <rect x="3" y="42" width="106" height="6" rx="2" fill="#CBD5E1" />
+      <!-- Beveled front lip -->
+      <rect x="3" y="37" width="102" height="5" rx="1.8" fill="#CBD5E1" />
 
-      <!-- Black keys -->
-      <polygon points="21,2 29,2 28,24 19,24" fill="url(#pm2-key-black)" rx="2" />
-      <polygon points="37,2 45,2 45,24 36,24" fill="url(#pm2-key-black)" />
-      <polygon points="68,2 76,2 77,24 69,24" fill="url(#pm2-key-black)" />
-      <polygon points="84,2 92,2 94,24 86,24" fill="url(#pm2-key-black)" />
-
-      <!-- Glowing touch rings on keys 2 (cyan) and 5 (orange) -->
-      <circle cx="38" cy="24" r="5" fill="#38BDF8" fill-opacity="0.35" stroke="#67E8F9" stroke-width="1.6" />
-      <circle cx="38" cy="24" r="2.2" fill="#E0F2FE" />
-
-      <circle cx="76" cy="24" r="5" fill="#FB923C" fill-opacity="0.35" stroke="#FED7AA" stroke-width="1.6" />
-      <circle cx="76" cy="24" r="2.2" fill="#FFF7ED" />
+      <!-- 5 black keys (2 + 3) -->
+      <polygon points="17,2 24,2 23,21 16,21" fill="url(#pm3-key-black)" />
+      <polygon points="30,2 37,2 37,21 29,21" fill="url(#pm3-key-black)" />
+      <polygon points="56,2 63,2 64,21 57,21" fill="url(#pm3-key-black)" />
+      <polygon points="69,2 76,2 78,21 71,21" fill="url(#pm3-key-black)" />
+      <polygon points="82,2 89,2 92,21 85,21" fill="url(#pm3-key-black)" />
     </g>
   </g>
 </svg>

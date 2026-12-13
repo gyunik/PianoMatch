@@ -18,6 +18,7 @@ import {
   type NotationMode,
   type PianoTheme,
 } from './components/PianoKeyboard';
+import { PianoMatchLogo } from './components/PianoMatchLogo';
 import { ResultsView } from './components/ResultsView';
 import { RotatePhoneOverlay } from './components/RotatePhoneOverlay';
 import { SoloModeCard } from './components/SoloModeCard';
@@ -544,11 +545,7 @@ export const App: React.FC = () => {
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <img
-                src="/icon.svg"
-                alt="PianoMatch"
-                className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl shadow-[0_0_24px_rgba(88,204,2,0.4)]"
-              />
+              <PianoMatchLogo className="w-11 h-11 sm:w-12 sm:h-12" />
               <div>
                 <h1 className="text-xl sm:text-2xl font-black tracking-tight leading-tight">
                   <span className="text-white">Piano</span>
