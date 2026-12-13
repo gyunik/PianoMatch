@@ -19,6 +19,7 @@ export interface DrawNoteFigureParams {
   label: string;
   status?: 'pending' | 'hit' | 'missed';
   isStaffStyle?: boolean;
+  isLightMode?: boolean;
   suppressFlag?: boolean;
   customStemEndY?: number;
   alpha?: number;
@@ -43,6 +44,7 @@ export function drawMusicalNoteFigure({
   label,
   status = 'pending',
   isStaffStyle = false,
+  isLightMode = false,
   suppressFlag = false,
   customStemEndY,
   alpha = 1,
@@ -77,49 +79,57 @@ export function drawMusicalNoteFigure({
   const stemBottomY = Math.max(stemStartY, stemEndY);
   const isHit = status === 'hit';
 
-  const glowColor = isMissed
-    ? 'rgba(244, 63, 94, 0.85)'
-    : isHit
-      ? 'rgba(88, 204, 2, 0.92)'
-      : isStaffStyle
-        ? inHitZone
-          ? 'rgba(250, 204, 21, 0.88)'
-          : isBlack
-            ? 'rgba(192, 132, 252, 0.72)'
-            : 'rgba(56, 189, 248, 0.72)'
-        : isNeonStage
-          ? neonCyan
-            ? 'rgba(34, 211, 238, 0.9)'
-            : 'rgba(236, 72, 153, 0.9)'
-          : inHitZone
+  const glowColor = isLightMode
+    ? 'transparent'
+    : isMissed
+      ? 'rgba(244, 63, 94, 0.85)'
+      : isHit
+        ? 'rgba(88, 204, 2, 0.92)'
+        : isStaffStyle
+          ? inHitZone
             ? 'rgba(250, 204, 21, 0.88)'
             : isBlack
-              ? 'rgba(192, 132, 252, 0.78)'
-              : 'rgba(74, 222, 128, 0.8)';
-
-  const rimColor = isMissed
-    ? 'rgba(253, 164, 175, 0.92)'
-    : isHit
-      ? 'rgba(190, 242, 100, 0.98)'
-      : isStaffStyle
-        ? inHitZone
-          ? 'rgba(254, 240, 138, 0.98)'
-          : isBlack
-            ? 'rgba(233, 213, 255, 0.92)'
-            : 'rgba(186, 230, 253, 0.95)'
-        : isNeonStage
-          ? neonCyan
-            ? 'rgba(165, 243, 252, 0.96)'
-            : 'rgba(251, 207, 232, 0.96)'
-          : isVintageStage
-            ? isBlack
-              ? 'rgba(253, 230, 138, 0.92)'
-              : 'rgba(217, 249, 157, 0.92)'
+              ? 'rgba(192, 132, 252, 0.72)'
+              : 'rgba(56, 189, 248, 0.72)'
+          : isNeonStage
+            ? neonCyan
+              ? 'rgba(34, 211, 238, 0.9)'
+              : 'rgba(236, 72, 153, 0.9)'
             : inHitZone
-              ? 'rgba(254, 240, 138, 0.98)'
+              ? 'rgba(250, 204, 21, 0.88)'
               : isBlack
-                ? 'rgba(233, 213, 255, 0.9)'
-                : 'rgba(187, 247, 208, 0.95)';
+                ? 'rgba(192, 132, 252, 0.78)'
+                : 'rgba(74, 222, 128, 0.8)';
+
+  const rimColor = isLightMode
+    ? isMissed
+      ? '#E11D48'
+      : isHit
+        ? '#15803D'
+        : '#0F172A'
+    : isMissed
+      ? 'rgba(253, 164, 175, 0.92)'
+      : isHit
+        ? 'rgba(190, 242, 100, 0.98)'
+        : isStaffStyle
+          ? inHitZone
+            ? 'rgba(254, 240, 138, 0.98)'
+            : isBlack
+              ? 'rgba(233, 213, 255, 0.92)'
+              : 'rgba(186, 230, 253, 0.95)'
+          : isNeonStage
+            ? neonCyan
+              ? 'rgba(165, 243, 252, 0.96)'
+              : 'rgba(251, 207, 232, 0.96)'
+            : isVintageStage
+              ? isBlack
+                ? 'rgba(253, 230, 138, 0.92)'
+                : 'rgba(217, 249, 157, 0.92)'
+              : inHitZone
+                ? 'rgba(254, 240, 138, 0.98)'
+                : isBlack
+                  ? 'rgba(233, 213, 255, 0.9)'
+                  : 'rgba(187, 247, 208, 0.95)';
 
   ctx.save();
   if (alpha < 1) {
@@ -172,7 +182,18 @@ export function drawMusicalNoteFigure({
     headX + rx,
     gradBottom
   );
-  if (isMissed) {
+  if (isLightMode) {
+    if (isMissed) {
+      bodyGrad.addColorStop(0, '#FB7185');
+      bodyGrad.addColorStop(1, '#E11D48');
+    } else if (isHit) {
+      bodyGrad.addColorStop(0, '#4ADE80');
+      bodyGrad.addColorStop(1, '#16A34A');
+    } else {
+      bodyGrad.addColorStop(0, '#1E293B');
+      bodyGrad.addColorStop(1, '#0F172A');
+    }
+  } else if (isMissed) {
     bodyGrad.addColorStop(0, 'rgba(251, 113, 133, 0.85)');
     bodyGrad.addColorStop(1, 'rgba(190, 18, 60, 0.92)');
   } else if (isHit) {
@@ -219,8 +240,10 @@ export function drawMusicalNoteFigure({
   }
 
   ctx.save();
-  ctx.shadowColor = glowColor;
-  ctx.shadowBlur = inHitZone || isNeonStage ? 18 : 14;
+  if (!isLightMode) {
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = inHitZone || isNeonStage ? 18 : 14;
+  }
 
   // Stem & flags
   if (hasStem) {
@@ -296,7 +319,7 @@ export function drawMusicalNoteFigure({
   ctx.beginPath();
   ctx.ellipse(headX, headY, rx, ry, tilt, 0, Math.PI * 2);
   if (isHollow) {
-    ctx.fillStyle = 'rgba(13, 25, 32, 0.76)';
+    ctx.fillStyle = isLightMode ? '#FFFFFF' : 'rgba(13, 25, 32, 0.76)';
     ctx.fill();
     ctx.strokeStyle = rimColor;
     ctx.lineWidth = 2.8;
@@ -305,13 +328,13 @@ export function drawMusicalNoteFigure({
     ctx.fillStyle = bodyGrad;
     ctx.fill();
     ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = isLightMode ? 1.2 : 1.8;
     ctx.stroke();
   }
   ctx.restore();
 
   // Inner top highlight on filled noteheads
-  if (!isHollow) {
+  if (!isHollow && !isLightMode) {
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(
@@ -331,9 +354,19 @@ export function drawMusicalNoteFigure({
   // Sharp accidental (#) on the left when in staff mode
   if (showSharpSymbol) {
     ctx.save();
-    ctx.shadowColor = glowColor;
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = isMissed ? '#FDA4AF' : '#E9D5FF';
+    if (!isLightMode) {
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = 8;
+    }
+    ctx.fillStyle = isLightMode
+      ? isMissed
+        ? '#E11D48'
+        : isHit
+          ? '#16A34A'
+          : '#0F172A'
+      : isMissed
+        ? '#FDA4AF'
+        : '#E9D5FF';
     ctx.font = `900 ${Math.round(ry * 1.65)}px Nunito, sans-serif`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
@@ -343,9 +376,16 @@ export function drawMusicalNoteFigure({
 
   // Upright label inside notehead
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-  ctx.shadowBlur = 4;
-  ctx.fillStyle = isMissed ? '#FFE4E6' : '#FFFFFF';
+  if (!isLightMode) {
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowBlur = 4;
+  }
+  ctx.fillStyle =
+    isLightMode && isHollow
+      ? rimColor
+      : isMissed && !isLightMode
+        ? '#FFE4E6'
+        : '#FFFFFF';
   ctx.font = `900 ${Math.max(10, Math.round(rx * 0.84))}px Nunito, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -391,8 +431,10 @@ export function drawStaffBeam({
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
   }
   ctx.strokeStyle = color;
-  ctx.shadowColor = glowColor;
-  ctx.shadowBlur = 10;
+  if (glowColor !== 'transparent') {
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 10;
+  }
   ctx.lineWidth = thickness;
   ctx.lineCap = 'round';
 
@@ -421,8 +463,10 @@ export function drawTrebleClef(
   ctx.save();
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.shadowColor = glowColor;
-  ctx.shadowBlur = 10;
+  if (glowColor !== 'transparent') {
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 10;
+  }
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(2.2, s * 0.28);

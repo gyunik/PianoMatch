@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LogOut, Volume2, VolumeX } from 'lucide-react';
+import { LogOut, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
 import type { PlayerScorePayload, PlayerState } from '@shared/protocol';
 import { pianoAudio } from '../audio/pianoAudio';
 import {
@@ -32,12 +32,14 @@ interface FallingNotesGameProps {
   notationMode: NotationMode;
   pianoTheme: PianoTheme;
   gameMode: GameMode;
+  stageAppearance: 'dark' | 'light';
   showKeyHints: boolean;
   players?: PlayerState[];
   localPlayerId?: string;
   isMultiplayer: boolean;
   onToggleNotation: () => void;
   onToggleGameMode: () => void;
+  onToggleStageAppearance: () => void;
   onCyclePianoTheme: () => void;
   onScoreUpdate: (payload: PlayerScorePayload) => void;
   onFinish: (finalStats: PlayerScorePayload) => void;
@@ -109,12 +111,14 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
   notationMode,
   pianoTheme,
   gameMode,
+  stageAppearance,
   showKeyHints,
   players,
   localPlayerId,
   isMultiplayer,
   onToggleNotation,
   onToggleGameMode,
+  onToggleStageAppearance,
   onCyclePianoTheme,
   onScoreUpdate,
   onFinish,
@@ -127,6 +131,8 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
   pianoThemeRef.current = pianoTheme;
   const gameModeRef = useRef<GameMode>(gameMode);
   gameModeRef.current = gameMode;
+  const stageAppearanceRef = useRef<'dark' | 'light'>(stageAppearance);
+  stageAppearanceRef.current = stageAppearance;
 
   const [activeNotes, setActiveNotes] = useState<Set<number>>(() => new Set());
   const [highlightedNotes, setHighlightedNotes] = useState<Set<number>>(
@@ -320,26 +326,32 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
       });
 
       const currentTheme = pianoThemeRef.current;
-      const isNeonStage = currentTheme === 'neon';
-      const isVintageStage = currentTheme === 'vintage';
+      const isLightMode = stageAppearanceRef.current === 'light';
+      const isNeonStage = !isLightMode && currentTheme === 'neon';
+      const isVintageStage = !isLightMode && currentTheme === 'vintage';
 
       // 2. Background, lane guides & ambient spotlight beams
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      if (isNeonStage) {
-        bgGrad.addColorStop(0, '#090C1C');
-        bgGrad.addColorStop(0.55, '#171030');
-        bgGrad.addColorStop(1, '#26143E');
-      } else if (isVintageStage) {
-        bgGrad.addColorStop(0, '#120C08');
-        bgGrad.addColorStop(0.6, '#1E140C');
-        bgGrad.addColorStop(1, '#2A1B10');
+      if (isLightMode) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
       } else {
-        bgGrad.addColorStop(0, '#070E12');
-        bgGrad.addColorStop(0.65, '#0D1920');
-        bgGrad.addColorStop(1, '#12222A');
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+        if (isNeonStage) {
+          bgGrad.addColorStop(0, '#090C1C');
+          bgGrad.addColorStop(0.55, '#171030');
+          bgGrad.addColorStop(1, '#26143E');
+        } else if (isVintageStage) {
+          bgGrad.addColorStop(0, '#120C08');
+          bgGrad.addColorStop(0.6, '#1E140C');
+          bgGrad.addColorStop(1, '#2A1B10');
+        } else {
+          bgGrad.addColorStop(0, '#070E12');
+          bgGrad.addColorStop(0.65, '#0D1920');
+          bgGrad.addColorStop(1, '#12222A');
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
       }
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, width, height);
 
       // Subtle background audio waveform silhouette in Neon mode
       if (isNeonStage) {
@@ -365,9 +377,11 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           staffGeo;
 
         // Horizontal 5-line Treble Staff
-        ctx.strokeStyle = isVintageStage
-          ? 'rgba(253, 230, 138, 0.34)'
-          : 'rgba(148, 163, 184, 0.42)';
+        ctx.strokeStyle = isLightMode
+          ? 'rgba(15, 23, 42, 0.36)'
+          : isVintageStage
+            ? 'rgba(253, 230, 138, 0.34)'
+            : 'rgba(148, 163, 184, 0.42)';
         ctx.lineWidth = 1.4;
         for (const step of TREBLE_STAFF_LINE_STEPS) {
           const ly = staffStepToY(step, staffCenterY, stepPx);
@@ -388,7 +402,9 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
             bx < hitLineX
               ? Math.max(0, Math.min(1, (bx - fadeLeftX) / (hitLineX - fadeLeftX)))
               : 1;
-          ctx.strokeStyle = `rgba(148, 163, 184, ${0.46 * barAlpha})`;
+          ctx.strokeStyle = isLightMode
+            ? `rgba(15, 23, 42, ${0.48 * barAlpha})`
+            : `rgba(148, 163, 184, ${0.46 * barAlpha})`;
           ctx.beginPath();
           ctx.moveTo(bx, barTopY);
           ctx.lineTo(bx, barBotY);
@@ -402,8 +418,16 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           clefX,
           gLineY,
           stepPx,
-          isVintageStage ? '#FCD34D' : '#E2E8F0',
-          isVintageStage ? 'rgba(245, 158, 11, 0.5)' : 'rgba(56, 189, 248, 0.45)'
+          isLightMode
+            ? '#0F172A'
+            : isVintageStage
+              ? '#FCD34D'
+              : '#E2E8F0',
+          isLightMode
+            ? 'transparent'
+            : isVintageStage
+              ? 'rgba(245, 158, 11, 0.5)'
+              : 'rgba(56, 189, 248, 0.45)'
         );
 
         // 3. Vertical target hit line glow on the left
@@ -422,8 +446,8 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
 
         ctx.save();
         ctx.shadowColor = isVintageStage ? '#F59E0B' : '#38BDF8';
-        ctx.shadowBlur = 12;
-        ctx.strokeStyle = isVintageStage ? '#FCD34D' : '#7DD3FC';
+        ctx.shadowBlur = isLightMode ? 8 : 12;
+        ctx.strokeStyle = isVintageStage ? '#FCD34D' : isLightMode ? '#38BDF8' : '#7DD3FC';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(hitLineX, 14);
@@ -436,12 +460,17 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           const x = (bounds.leftPct / 100) * width;
           const w = (bounds.widthPct / 100) * width;
           if (!key.isBlack) {
-            ctx.fillStyle =
-              key.whiteIndex % 2 === 0
+            ctx.fillStyle = isLightMode
+              ? key.whiteIndex % 2 === 0
+                ? 'rgba(15, 23, 42, 0.03)'
+                : 'rgba(15, 23, 42, 0.008)'
+              : key.whiteIndex % 2 === 0
                 ? 'rgba(255, 255, 255, 0.018)'
                 : 'rgba(255, 255, 255, 0.006)';
             ctx.fillRect(x, 0, w, height);
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+            ctx.strokeStyle = isLightMode
+              ? 'rgba(15, 23, 42, 0.09)'
+              : 'rgba(255, 255, 255, 0.045)';
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(x, 0);
@@ -452,7 +481,9 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           // Active key vertical light beam or subtle warm ambient beams on octave landmarks
           const isPressed = activeNotesRef.current.has(key.midi);
           const isAmbientBeam =
-            !key.isBlack && (key.whiteIndex === 2 || key.whiteIndex === 5 || key.whiteIndex === 8);
+            !isLightMode &&
+            !key.isBlack &&
+            (key.whiteIndex === 2 || key.whiteIndex === 5 || key.whiteIndex === 8);
 
           if (isPressed || isAmbientBeam) {
             const cx = x + w / 2;
@@ -500,8 +531,8 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
 
         ctx.save();
         ctx.shadowColor = isVintageStage ? '#F59E0B' : '#38BDF8';
-        ctx.shadowBlur = 10;
-        ctx.strokeStyle = isVintageStage ? '#FCD34D' : '#7DD3FC';
+        ctx.shadowBlur = isLightMode ? 6 : 10;
+        ctx.strokeStyle = isVintageStage ? '#FCD34D' : isLightMode ? '#0EA5E9' : '#7DD3FC';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(0, hitLineY);
@@ -654,16 +685,24 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           const allHit = members.every((m) => m.note.status === 'hit');
           const anyMissed = members.some((m) => m.note.status === 'missed');
           const groupAlpha = Math.min(...members.map((m) => m.alpha));
-          const beamColor = allHit
-            ? '#86EFAC'
-            : anyMissed
-              ? '#FDA4AF'
-              : '#BAE6FD';
-          const beamGlow = allHit
-            ? 'rgba(88, 204, 2, 0.85)'
-            : anyMissed
-              ? 'rgba(244, 63, 94, 0.75)'
-              : 'rgba(56, 189, 248, 0.75)';
+          const beamColor = isLightMode
+            ? allHit
+              ? '#16A34A'
+              : anyMissed
+                ? '#E11D48'
+                : '#0F172A'
+            : allHit
+              ? '#86EFAC'
+              : anyMissed
+                ? '#FDA4AF'
+                : '#BAE6FD';
+          const beamGlow = isLightMode
+            ? 'transparent'
+            : allHit
+              ? 'rgba(88, 204, 2, 0.85)'
+              : anyMissed
+                ? 'rgba(244, 63, 94, 0.75)'
+                : 'rgba(56, 189, 248, 0.75)';
 
           beamBarsToDraw.push({
             x1: first.stemX,
@@ -687,11 +726,17 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
           if (ledgerSteps.length > 0) {
             ctx.save();
             ctx.globalAlpha = alpha;
-            ctx.strokeStyle = isMissed
-              ? 'rgba(253, 164, 175, 0.7)'
-              : note.status === 'hit'
-                ? 'rgba(134, 239, 172, 0.8)'
-                : 'rgba(203, 213, 225, 0.75)';
+            ctx.strokeStyle = isLightMode
+              ? isMissed
+                ? 'rgba(225, 29, 72, 0.75)'
+                : note.status === 'hit'
+                  ? 'rgba(22, 163, 74, 0.8)'
+                  : 'rgba(15, 23, 42, 0.75)'
+              : isMissed
+                ? 'rgba(253, 164, 175, 0.7)'
+                : note.status === 'hit'
+                  ? 'rgba(134, 239, 172, 0.8)'
+                  : 'rgba(203, 213, 225, 0.75)';
             ctx.lineWidth = 1.6;
             for (const ledgerStep of ledgerSteps) {
               const ly = staffStepToY(ledgerStep, staffCenterY, stepPx);
@@ -714,6 +759,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
             label: item.rawLabel.replace('#', ''),
             status: note.status,
             isStaffStyle: true,
+            isLightMode,
             suppressFlag: item.suppressFlag,
             customStemEndY: customStemEndById.get(note.id),
             alpha,
@@ -777,6 +823,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
             stemDirection: 'up',
             label: rawLabel,
             status: note.status,
+            isLightMode,
             isMissed,
             isBlack,
             inHitZone,
@@ -784,7 +831,7 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
             isVintageStage,
             neonCyan,
             showSharpSymbol: false,
-            drawTrailDirection: 'up',
+            drawTrailDirection: isLightMode ? 'none' : 'up',
           });
         }
       }
@@ -1085,6 +1132,29 @@ export const FallingNotesGame: React.FC<FallingNotesGameProps> = ({
             title="Cambiar entre Modo Cascada y Modo Pentagrama"
           >
             {gameMode === 'staff' ? '🎼 Pentagrama' : '🎹 Cascada'}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleStageAppearance}
+            className={`flex items-center gap-1.5 px-2.5 md:px-3.5 py-1.5 md:py-2 rounded-xl text-xs md:text-sm font-extrabold border-b-2 border-[#0F191E] transition-colors ${
+              stageAppearance === 'light'
+                ? 'bg-slate-100 hover:bg-white text-slate-900'
+                : 'bg-[#233741] hover:bg-[#2C4552] text-amber-200'
+            }`}
+            title="Cambiar entre Dark Mode y Light Mode (pentagrama blanco tradicional)"
+          >
+            {stageAppearance === 'light' ? (
+              <>
+                <Sun className="w-3.5 h-3.5 md:w-4 md:h-4 text-amber-500" />
+                <span className="hidden sm:inline">Claro</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-3.5 h-3.5 md:w-4 md:h-4 text-sky-300" />
+                <span className="hidden sm:inline">Oscuro</span>
+              </>
+            )}
           </button>
 
           <button

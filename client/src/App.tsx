@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
+  Moon,
+  Sun,
   User,
   Users,
   Wifi,
@@ -75,6 +77,10 @@ export const App: React.FC = () => {
     const saved = localStorage.getItem('pianomatch_game_mode');
     return saved === 'staff' ? 'staff' : 'cascade';
   });
+  const [stageAppearance, setStageAppearance] = useState<'dark' | 'light'>(() => {
+    const saved = localStorage.getItem('pianomatch_stage_appearance');
+    return saved === 'light' ? 'light' : 'dark';
+  });
   const [showKeyHints, setShowKeyHints] = useState(true);
 
   const [connected, setConnected] = useState(false);
@@ -134,6 +140,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('pianomatch_game_mode', gameMode);
   }, [gameMode]);
+
+  useEffect(() => {
+    localStorage.setItem('pianomatch_stage_appearance', stageAppearance);
+  }, [stageAppearance]);
 
   const cyclePianoTheme = useCallback(() => {
     setPianoTheme((prev) => {
@@ -462,6 +472,7 @@ export const App: React.FC = () => {
           notationMode={notationMode}
           pianoTheme={pianoTheme}
           gameMode={gameMode}
+          stageAppearance={stageAppearance}
           showKeyHints={showKeyHints}
           players={room?.players}
           localPlayerId={localPlayerId}
@@ -471,6 +482,9 @@ export const App: React.FC = () => {
           }
           onToggleGameMode={() =>
             setGameMode((m) => (m === 'cascade' ? 'staff' : 'cascade'))
+          }
+          onToggleStageAppearance={() =>
+            setStageAppearance((s) => (s === 'dark' ? 'light' : 'dark'))
           }
           onCyclePianoTheme={cyclePianoTheme}
           onScoreUpdate={handleScoreUpdate}
@@ -640,6 +654,31 @@ export const App: React.FC = () => {
                   🎼 Pentagrama
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setStageAppearance((s) => (s === 'dark' ? 'light' : 'dark'))
+                }
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border transition-colors ${
+                  stageAppearance === 'light'
+                    ? 'bg-slate-100 hover:bg-white text-slate-900 border-slate-300'
+                    : 'bg-[#1A2B34] hover:bg-[#233945] text-amber-200 border-[#2A414D]'
+                }`}
+                title="Cambiar entre Dark Mode y Light Mode (pentagrama blanco tradicional)"
+              >
+                {stageAppearance === 'light' ? (
+                  <>
+                    <Sun className="w-3.5 h-3.5 text-amber-500" />
+                    Partitura: Clara
+                  </>
+                ) : (
+                  <>
+                    <Moon className="w-3.5 h-3.5 text-sky-300" />
+                    Partitura: Oscura
+                  </>
+                )}
+              </button>
 
               <button
                 type="button"
