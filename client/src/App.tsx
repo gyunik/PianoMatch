@@ -32,6 +32,8 @@ import {
   getSongsByLevel,
   type SongDifficulty,
 } from './data/songs';
+import type { GameMode } from './data/staffLayout';
+import { useMidiInput } from './hooks/useMidiInput';
 import { getSocket } from './services/socketClient';
 
 type AppScreen = 'home' | 'lobby' | 'countdown' | 'playing' | 'results';
@@ -68,6 +70,10 @@ export const App: React.FC = () => {
     }
     return 'classic';
   });
+  const [gameMode, setGameMode] = useState<GameMode>(() => {
+    const saved = localStorage.getItem('pianomatch_game_mode');
+    return saved === 'staff' ? 'staff' : 'cascade';
+  });
   const [showKeyHints, setShowKeyHints] = useState(true);
 
   const [connected, setConnected] = useState(false);
@@ -83,6 +89,32 @@ export const App: React.FC = () => {
   );
   const [showSandboxPiano, setShowSandboxPiano] = useState(false);
 
+  const handleSandboxNoteOn = useCallback((midi: number, velocity = 0.85) => {
+    void pianoAudio.unlock();
+    pianoAudio.noteOn(midi, velocity);
+    setSandboxActiveNotes((prev) => {
+      const next = new Set(prev);
+      next.add(midi);
+      return next;
+    });
+  }, []);
+
+  const handleSandboxNoteOff = useCallback((midi: number) => {
+    pianoAudio.noteOff(midi);
+    setSandboxActiveNotes((prev) => {
+      if (!prev.has(midi)) return prev;
+      const next = new Set(prev);
+      next.delete(midi);
+      return next;
+    });
+  }, []);
+
+  const sandboxMidi = useMidiInput({
+    enabled: showSandboxPiano && screen === 'home',
+    onNoteOn: handleSandboxNoteOn,
+    onNoteOff: handleSandboxNoteOff,
+  });
+
   const countdownIntervalRef = useRef<number | null>(null);
   const soloStartTimeoutRef = useRef<number | null>(null);
 
@@ -97,6 +129,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     localStorage.setItem('pianomatch_keyboard_theme', pianoTheme);
   }, [pianoTheme]);
+
+  useEffect(() => {
+    localStorage.setItem('pianomatch_game_mode', gameMode);
+  }, [gameMode]);
 
   const cyclePianoTheme = useCallback(() => {
     setPianoTheme((prev) => {
@@ -424,12 +460,16 @@ export const App: React.FC = () => {
           speedMultiplier={speedMultiplier}
           notationMode={notationMode}
           pianoTheme={pianoTheme}
+          gameMode={gameMode}
           showKeyHints={showKeyHints}
           players={room?.players}
           localPlayerId={localPlayerId}
           isMultiplayer={isMultiplayer}
           onToggleNotation={() =>
             setNotationMode((m) => (m === 'solfege' ? 'note' : 'solfege'))
+          }
+          onToggleGameMode={() =>
+            setGameMode((m) => (m === 'cascade' ? 'staff' : 'cascade'))
           }
           onCyclePianoTheme={cyclePianoTheme}
           onScoreUpdate={handleScoreUpdate}
@@ -498,7 +538,7 @@ export const App: React.FC = () => {
                   <span className="text-[#58CC02]">Match</span>
                 </h1>
                 <p className="text-xs sm:text-sm font-bold text-slate-400">
-                  Modo Cascada · Táctil + Teclado · Duelos hasta 4 jugadores
+                  Cascada y Pentagrama · Táctil + Teclado + USB MIDI · Duelos hasta 4 jugadores
                 </p>
               </div>
             </div>
@@ -564,6 +604,33 @@ export const App: React.FC = () => {
                     </button>
                   );
                 })}
+              </div>
+
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#131F24] border border-[#233741]">
+                <button
+                  type="button"
+                  onClick={() => setGameMode('cascade')}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                    gameMode === 'cascade'
+                      ? 'bg-[#58CC02] text-[#0F191E] shadow'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                  title="Notas cayendo verticalmente sobre cada tecla"
+                >
+                  🎹 Cascada
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGameMode('staff')}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                    gameMode === 'staff'
+                      ? 'bg-[#58CC02] text-[#0F191E] shadow'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                  title="Pentagrama horizontal estilo Duolingo"
+                >
+                  🎼 Pentagrama
+                </button>
               </div>
 
               <button
@@ -671,33 +738,24 @@ export const App: React.FC = () => {
       {/* Optional free-play piano tester */}
       {showSandboxPiano && (
         <div className="w-full">
-          <div className="px-4 py-1.5 bg-[#1A2B32] border-t border-[#233741] text-xs font-bold text-slate-400 flex justify-between">
-            <span>Piano libre multi-touch (probá acordes con varios dedos o teclas Z-M / Q-U)</span>
-            <span>2 octavas: Do4 – Si5</span>
+          <div className="px-4 py-1.5 bg-[#1A2B32] border-t border-[#233741] text-xs font-bold text-slate-400 flex flex-wrap items-center justify-between gap-2">
+            <span>Piano libre multi-touch (probá acordes con varios dedos, teclas Z-M / Q-U o piano USB MIDI)</span>
+            <div className="flex items-center gap-3">
+              {sandboxMidi.deviceNames.length > 0 && (
+                <span className="text-[#58CC02] font-extrabold">
+                  🎹 MIDI: {sandboxMidi.deviceNames[0]}
+                </span>
+              )}
+              <span>2 octavas: Do4 – Si5</span>
+            </div>
           </div>
           <PianoKeyboard
             activeNotes={sandboxActiveNotes}
             notationMode={notationMode}
             showKeyHints={showKeyHints}
             theme={pianoTheme}
-            onNoteOn={(midi) => {
-              void pianoAudio.unlock();
-              pianoAudio.noteOn(midi, 0.85);
-              setSandboxActiveNotes((prev) => {
-                const next = new Set(prev);
-                next.add(midi);
-                return next;
-              });
-            }}
-            onNoteOff={(midi) => {
-              pianoAudio.noteOff(midi);
-              setSandboxActiveNotes((prev) => {
-                if (!prev.has(midi)) return prev;
-                const next = new Set(prev);
-                next.delete(midi);
-                return next;
-              });
-            }}
+            onNoteOn={handleSandboxNoteOn}
+            onNoteOff={handleSandboxNoteOff}
           />
         </div>
       )}
