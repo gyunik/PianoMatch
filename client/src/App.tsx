@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
+  User,
   Users,
   Wifi,
   WifiOff,
@@ -514,28 +515,31 @@ export const App: React.FC = () => {
   }
 
   // Home screen
+  const activeThemeMeta =
+    PIANO_THEMES.find((t) => t.id === pianoTheme) ?? PIANO_THEMES[0];
+
   return (
     <div
       className="min-h-full w-full flex flex-col"
       style={{
         background:
-          'radial-gradient(circle at 50% 18%, rgba(28, 176, 246, 0.08), transparent 55%), radial-gradient(circle at 75% 75%, rgba(88, 204, 2, 0.07), transparent 50%), #0E171C',
+          'radial-gradient(circle at 50% 15%, rgba(28, 176, 246, 0.1), transparent 55%), radial-gradient(circle at 75% 75%, rgba(88, 204, 2, 0.08), transparent 50%), #0B1318',
       }}
     >
-      <div className="flex-1 px-4 py-6 sm:py-10 flex flex-col items-center justify-center">
-        <div className="w-full max-w-4xl space-y-6">
+      <div className="flex-1 px-4 py-5 sm:py-8 flex flex-col items-center justify-center">
+        <div className="w-full max-w-[1120px] space-y-5">
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3.5">
               <img
                 src="/icon.svg"
                 alt="PianoMatch"
-                className="w-13 h-13 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl shadow-[0_0_24px_rgba(88,204,2,0.35)]"
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl shadow-[0_0_24px_rgba(88,204,2,0.4)]"
               />
               <div>
                 <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
                   <span className="text-white">Piano</span>
-                  <span className="text-[#58CC02]">Match</span>
+                  <span className="text-[#76E800]">Match</span>
                 </h1>
                 <p className="text-xs sm:text-sm font-bold text-slate-400">
                   Cascada y Pentagrama · Táctil + Teclado + USB MIDI · Duelos hasta 4 jugadores
@@ -544,15 +548,16 @@ export const App: React.FC = () => {
             </div>
 
             <div
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold border backdrop-blur-sm ${
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-extrabold border backdrop-blur-sm ${
                 connected
-                  ? 'bg-[#58CC02]/15 border-[#58CC02]/40 text-[#58CC02] shadow-[0_0_16px_rgba(88,204,2,0.2)]'
+                  ? 'bg-[#58CC02]/15 border-[#58CC02]/45 text-[#58CC02] shadow-[0_0_18px_rgba(88,204,2,0.22)]'
                   : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
               }`}
             >
               {connected ? (
                 <>
-                  <Wifi className="w-3.5 h-3.5" />
+                  <span className="w-2 h-2 rounded-full bg-[#58CC02] shadow-[0_0_8px_#58CC02]" />
+                  <Wifi className="w-3.5 h-3.5 hidden sm:inline" />
                   Servidor Online
                 </>
               ) : (
@@ -564,28 +569,31 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          {/* Player Name + Settings strip */}
-          <div className="bg-[#16232A]/90 border border-[#263B46] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-lg">
-            <div className="flex-1 min-w-[200px]">
+          {/* Player Name + Settings strip (2 stacked rows like Image 1) */}
+          <div className="bg-[#131F26]/95 border border-[#263B46] rounded-2xl p-4 space-y-3 shadow-xl">
+            <div>
               <label
                 htmlFor="player-name"
-                className="block text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1"
+                className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5"
               >
                 Tu nombre
               </label>
-              <input
-                id="player-name"
-                type="text"
-                maxLength={18}
-                value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
-                placeholder="Ej. Santi"
-                className="w-full px-3.5 py-2 rounded-xl bg-[#131F24] border-2 border-[#2A414D] focus:border-[#1CB0F6] focus:outline-none font-extrabold text-white"
-              />
+              <div className="relative">
+                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="player-name"
+                  type="text"
+                  maxLength={18}
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  placeholder="Ej. Santi"
+                  className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#0B1419] border border-[#263B46] focus:border-[#1CB0F6] focus:outline-none font-extrabold text-sm text-white"
+                />
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#131F24] border border-[#233741]">
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#0B1419] border border-[#233741]">
                 {PIANO_THEMES.map((t) => {
                   const active = pianoTheme === t.id;
                   return (
@@ -595,7 +603,7 @@ export const App: React.FC = () => {
                       onClick={() => setPianoTheme(t.id)}
                       className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
                         active
-                          ? 'bg-[#1CB0F6] text-[#0F191E] shadow'
+                          ? 'bg-[#38BDF8] text-[#0B1419] shadow-[0_0_14px_rgba(56,189,248,0.45)]'
                           : 'text-slate-300 hover:text-white'
                       }`}
                       title={t.label}
@@ -606,13 +614,13 @@ export const App: React.FC = () => {
                 })}
               </div>
 
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#131F24] border border-[#233741]">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#0B1419] border border-[#233741]">
                 <button
                   type="button"
                   onClick={() => setGameMode('cascade')}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
                     gameMode === 'cascade'
-                      ? 'bg-[#58CC02] text-[#0F191E] shadow'
+                      ? 'bg-[#58CC02] text-[#0B1419] shadow-[0_0_14px_rgba(88,204,2,0.4)]'
                       : 'text-slate-300 hover:text-white'
                   }`}
                   title="Notas cayendo verticalmente sobre cada tecla"
@@ -624,7 +632,7 @@ export const App: React.FC = () => {
                   onClick={() => setGameMode('staff')}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
                     gameMode === 'staff'
-                      ? 'bg-[#58CC02] text-[#0F191E] shadow'
+                      ? 'bg-[#58CC02] text-[#0B1419] shadow-[0_0_14px_rgba(88,204,2,0.4)]'
                       : 'text-slate-300 hover:text-white'
                   }`}
                   title="Pentagrama horizontal estilo Duolingo"
@@ -638,7 +646,7 @@ export const App: React.FC = () => {
                 onClick={() =>
                   setNotationMode((m) => (m === 'solfege' ? 'note' : 'solfege'))
                 }
-                className="px-3 py-2 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-xs font-extrabold text-sky-300 border-b-2 border-[#0F191E]"
+                className="px-3 py-2 rounded-xl bg-[#1A2B34] hover:bg-[#233945] text-xs font-extrabold text-sky-300 border border-[#2A414D]"
               >
                 Notas: {notationMode === 'solfege' ? 'Do Re Mi' : 'C D E'}
               </button>
@@ -646,7 +654,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowKeyHints((v) => !v)}
-                className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-xs font-extrabold text-slate-200 border-b-2 border-[#0F191E]"
+                className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1A2B34] hover:bg-[#233945] text-xs font-extrabold text-slate-200 border border-[#2A414D]"
               >
                 <Keyboard className="w-3.5 h-3.5 text-[#FFC800]" />
                 Atajos PC: {showKeyHints ? 'Sí' : 'No'}
@@ -658,7 +666,7 @@ export const App: React.FC = () => {
                   void pianoAudio.unlock();
                   setShowSandboxPiano((v) => !v);
                 }}
-                className="px-3 py-2 rounded-xl bg-[#233741] hover:bg-[#2C4552] text-xs font-extrabold text-[#58CC02] border-b-2 border-[#0F191E]"
+                className="px-3 py-2 rounded-xl bg-[#1A2B34] hover:bg-[#233945] text-xs font-extrabold text-[#58CC02] border border-[#2A414D]"
               >
                 {showSandboxPiano ? 'Ocultar piano' : 'Probar piano'}
               </button>
@@ -672,21 +680,41 @@ export const App: React.FC = () => {
           )}
 
           {/* Two main modes */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Multiplayer Card */}
-            <div className="bg-[#16232A]/95 border border-[#263B46] rounded-3xl p-5 flex flex-col justify-between space-y-5 shadow-xl">
-              <div className="space-y-2">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1CB0F6]/20 text-[#1CB0F6] text-xs font-black">
-                  <Users className="w-3.5 h-3.5" />
-                  HASTA 4 JUGADORES ONLINE
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+            {/* Multiplayer Card with Live Keyboard Preview */}
+            <div className="bg-[#131F26]/95 border border-[#263B46] rounded-3xl p-5 flex flex-col justify-between space-y-5 shadow-xl">
+              <div className="space-y-4">
+                {/* Live 1-octave Keyboard Theme Preview */}
+                <div className="relative rounded-2xl overflow-hidden border border-[#2D424E] shadow-lg">
+                  <div className="pointer-events-none absolute top-1.5 right-2.5 z-30 text-[9px] font-black uppercase tracking-widest text-amber-200/80 bg-black/45 px-2 py-0.5 rounded-md backdrop-blur-sm">
+                    {activeThemeMeta.shortLabel} Keyboard Preview
+                  </div>
+                  <PianoKeyboard
+                    activeNotes={sandboxActiveNotes}
+                    notationMode={notationMode}
+                    showKeyHints={showKeyHints}
+                    theme={pianoTheme}
+                    singleOctave
+                    enableKeyboardShortcuts={false}
+                    heightClassName="h-36 sm:h-40"
+                    onNoteOn={handleSandboxNoteOn}
+                    onNoteOff={handleSandboxNoteOff}
+                  />
                 </div>
-                <h2 className="text-xl font-black text-white">
-                  Competir en Sala
-                </h2>
-                <p className="text-sm font-semibold text-slate-400">
-                  Creá una sala privada y compartí el código de 4 letras, o
-                  sumate a la partida de tus amigos en tiempo real.
-                </p>
+
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1CB0F6]/15 border border-[#1CB0F6]/30 text-[#38BDF8] text-xs font-black">
+                    <Users className="w-3.5 h-3.5" />
+                    HASTA 4 JUGADORES ONLINE
+                  </div>
+                  <h2 className="text-xl font-black text-white">
+                    Competir en Sala
+                  </h2>
+                  <p className="text-sm font-semibold text-slate-400">
+                    Creá una sala privada y compartí el código de 4 letras, o
+                    sumate a la partida de tus amigos en tiempo real.
+                  </p>
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -694,24 +722,30 @@ export const App: React.FC = () => {
                   type="button"
                   disabled={!connected}
                   onClick={handleCreateRoom}
-                  className="w-full py-3.5 px-5 rounded-2xl bg-[#1CB0F6] hover:bg-[#38BDF8] disabled:bg-[#233741] disabled:text-slate-500 text-white font-black text-base uppercase tracking-wide border-b-4 border-[#0284C7] disabled:border-[#162329] shadow-[0_0_24px_rgba(28,176,246,0.28)] active:translate-y-[2px] transition-all"
+                  className="w-full py-3.5 px-5 rounded-2xl bg-[#1CB0F6] hover:bg-[#38BDF8] disabled:bg-[#233741] disabled:text-slate-500 text-[#0B1419] font-black text-base uppercase tracking-wide border-b-4 border-[#0284C7] disabled:border-[#162329] shadow-[0_0_24px_rgba(28,176,246,0.3)] active:translate-y-[2px] transition-all"
                 >
                   Crear Sala Nueva
                 </button>
 
-                <form onSubmit={handleJoinRoom} className="flex gap-2">
+                <form
+                  onSubmit={handleJoinRoom}
+                  className="flex items-center gap-2 p-1.5 rounded-2xl bg-[#0B1419] border border-[#263B46]"
+                >
+                  <span className="pl-3 text-xs font-black uppercase tracking-wider text-slate-400">
+                    Código
+                  </span>
                   <input
                     type="text"
                     maxLength={4}
                     value={joinCode}
                     onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                    placeholder="CÓDIGO"
-                    className="w-32 sm:w-36 px-3.5 py-2.5 rounded-2xl bg-[#0F191E] border-2 border-[#2A414D] focus:border-[#1CB0F6] focus:outline-none text-center font-black tracking-widest uppercase text-white"
+                    placeholder="- - - -"
+                    className="flex-1 min-w-0 px-2 py-2 bg-transparent focus:outline-none text-center font-black tracking-[0.35em] uppercase text-white placeholder:text-slate-500"
                   />
                   <button
                     type="submit"
                     disabled={!connected}
-                    className="flex-1 py-2.5 px-4 rounded-2xl bg-[#1E313B] hover:bg-[#28424F] disabled:opacity-50 text-white font-black text-sm uppercase border-b-4 border-[#0F191E] active:translate-y-[2px]"
+                    className="py-2.5 px-5 rounded-xl bg-[#1CB0F6] hover:bg-[#38BDF8] disabled:bg-[#1E313B] disabled:text-slate-500 text-[#0B1419] font-black text-xs uppercase tracking-wide border-b-2 border-[#0284C7] active:translate-y-[1px] transition-all"
                   >
                     Unirme
                   </button>

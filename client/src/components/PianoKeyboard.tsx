@@ -29,14 +29,20 @@ interface PianoKeyboardProps {
   notationMode: NotationMode;
   showKeyHints: boolean;
   theme?: PianoTheme;
+  singleOctave?: boolean;
+  enableKeyboardShortcuts?: boolean;
+  heightClassName?: string;
   onNoteOn: (midi: number) => void;
   onNoteOff: (midi: number) => void;
 }
 
 const WHITE_COUNT = WHITE_KEYS.length; // 14
 
-export function getKeyLaneBounds(key: PianoKeyDef): { leftPct: number; widthPct: number } {
-  const whiteWidthPct = 100 / WHITE_COUNT;
+export function getKeyLaneBounds(
+  key: PianoKeyDef,
+  whiteCount = WHITE_COUNT
+): { leftPct: number; widthPct: number } {
+  const whiteWidthPct = 100 / whiteCount;
   if (!key.isBlack) {
     return {
       leftPct: key.whiteIndex * whiteWidthPct,
@@ -58,6 +64,9 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
   notationMode,
   showKeyHints,
   theme = 'classic',
+  singleOctave = false,
+  enableKeyboardShortcuts = true,
+  heightClassName,
   onNoteOn,
   onNoteOff,
 }) => {
@@ -65,6 +74,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
   const pressedCodesRef = useRef(new Set<string>());
 
   useEffect(() => {
+    if (!enableKeyboardShortcuts) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return;
       const target = e.target as HTMLElement | null;
@@ -110,7 +120,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [onNoteOn, onNoteOff]);
+  }, [enableKeyboardShortcuts, onNoteOn, onNoteOff]);
 
   const handlePointerDown = (
     e: React.PointerEvent<HTMLButtonElement>,
@@ -158,11 +168,21 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
             ? 'bg-[#0D1015] border-t-[3px] border-[#475569]'
             : 'bg-[#0D161A] border-t-4 border-[#233741]';
 
+  const whiteCount = singleOctave ? 7 : WHITE_COUNT;
+  const visibleWhiteKeys = singleOctave ? WHITE_KEYS.slice(0, 7) : WHITE_KEYS;
+  const visibleBlackKeys = singleOctave ? BLACK_KEYS.slice(0, 5) : BLACK_KEYS;
+
   return (
     <div
-      className={`piano-surface relative w-full h-32 sm:h-40 md:h-60 lg:h-[268px] max-h-[42vh] select-none overflow-hidden ${containerStyle}`}
+      className={`piano-surface relative w-full ${
+        heightClassName ?? 'h-32 sm:h-40 md:h-60 lg:h-[268px] max-h-[42vh]'
+      } select-none overflow-hidden ${containerStyle}`}
       role="group"
-      aria-label="Teclado de piano táctil de 2 octavas"
+      aria-label={
+        singleOctave
+          ? 'Vista previa interactiva de teclado de 1 octava'
+          : 'Teclado de piano táctil de 2 octavas'
+      }
     >
       {/* Classic grand piano red felt strip */}
       {theme === 'classic' && (
@@ -224,7 +244,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
 
       {/* White keys */}
       <div className="relative flex w-full h-full">
-        {WHITE_KEYS.map((key) => {
+        {visibleWhiteKeys.map((key) => {
           const isActive = activeNotes.has(key.midi);
           const isHighlighted = highlightedNotes?.has(key.midi) ?? false;
           const feedback = hitFeedbackByMidi?.get(key.midi);
@@ -330,8 +350,8 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
       </div>
 
       {/* Black keys */}
-      {BLACK_KEYS.map((key) => {
-        const { leftPct, widthPct } = getKeyLaneBounds(key);
+      {visibleBlackKeys.map((key) => {
+        const { leftPct, widthPct } = getKeyLaneBounds(key, whiteCount);
         const isActive = activeNotes.has(key.midi);
         const isHighlighted = highlightedNotes?.has(key.midi) ?? false;
 

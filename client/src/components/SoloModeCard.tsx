@@ -7,7 +7,6 @@ import {
   Play,
   Plus,
   RotateCcw,
-  SlidersHorizontal,
   Sparkles,
   Target,
 } from 'lucide-react';
@@ -67,11 +66,11 @@ export const SoloModeCard: React.FC<SoloModeCardProps> = ({
     levelSongs.findIndex((s) => s.id === activeSong.id) + 1;
 
   return (
-    <div className="bg-[#16232A]/95 border border-[#263B46] rounded-3xl p-5 flex flex-col justify-between space-y-4 shadow-xl">
+    <div className="bg-[#131F26]/95 border border-[#263B46] rounded-3xl p-5 flex flex-col justify-between space-y-4 shadow-xl">
       <div className="space-y-3.5">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#58CC02]/20 text-[#58CC02] text-xs font-black">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#58CC02]/15 border border-[#58CC02]/30 text-[#58CC02] text-xs font-black">
             <Sparkles className="w-3.5 h-3.5" />
             MODO SOLO · 3 NIVELES
           </div>
@@ -82,8 +81,8 @@ export const SoloModeCard: React.FC<SoloModeCardProps> = ({
             title="Reiniciar progreso guardado"
             className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-slate-200 px-2 py-1 rounded-lg hover:bg-[#1E313B] transition-colors"
           >
-            <RotateCcw className="w-3 h-3" />
             Reiniciar progreso
+            <RotateCcw className="w-3 h-3" />
           </button>
         </div>
 
@@ -112,8 +111,8 @@ export const SoloModeCard: React.FC<SoloModeCardProps> = ({
                 onClick={() => onSelectLevel(lvl.id)}
                 className={`p-2.5 rounded-2xl border-2 text-left transition-all ${
                   isSelected
-                    ? 'bg-[#1D3540] shadow-md'
-                    : 'bg-[#101B20] border-[#233741] hover:border-[#34515F]'
+                    ? 'bg-[#172832] shadow-md'
+                    : 'bg-[#0B1419] border-[#233741] hover:border-[#34515F]'
                 }`}
                 style={{
                   borderColor: isSelected ? lvl.accentColor : undefined,
@@ -133,10 +132,10 @@ export const SoloModeCard: React.FC<SoloModeCardProps> = ({
           })}
         </div>
 
-        {/* Configurable Accuracy Threshold & Speed */}
-        <div className="bg-[#101B20] border border-[#233741] rounded-2xl p-3 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-200">
+        {/* Configurable Accuracy Threshold & Speed (compact Image 1 style) */}
+        <div className="bg-[#0B1419] border border-[#233741] rounded-2xl p-3 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-200 shrink-0">
               <Target className="w-4 h-4 text-[#FFC800]" />
               <span>Precisión para avanzar:</span>
               <span className="px-2 py-0.5 rounded-md bg-[#FFC800]/20 text-[#FFC800] font-black">
@@ -144,34 +143,6 @@ export const SoloModeCard: React.FC<SoloModeCardProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() =>
-                  onChangeRequiredAccuracy(progress.requiredAccuracy - 5)
-                }
-                disabled={progress.requiredAccuracy <= MIN_REQUIRED_ACCURACY}
-                className="w-7 h-7 rounded-lg bg-[#1E313B] hover:bg-[#28424F] disabled:opacity-40 flex items-center justify-center text-white"
-                aria-label="Reducir precisión mínima"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onChangeRequiredAccuracy(progress.requiredAccuracy + 5)
-                }
-                disabled={progress.requiredAccuracy >= MAX_REQUIRED_ACCURACY}
-                className="w-7 h-7 rounded-lg bg-[#1E313B] hover:bg-[#28424F] disabled:opacity-40 flex items-center justify-center text-white"
-                aria-label="Aumentar precisión mínima"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <input
               type="range"
               min={MIN_REQUIRED_ACCURACY}
@@ -179,14 +150,39 @@ export const SoloModeCard: React.FC<SoloModeCardProps> = ({
               step={5}
               value={progress.requiredAccuracy}
               onChange={(e) => onChangeRequiredAccuracy(Number(e.target.value))}
-              className="w-full accent-[#FFC800] cursor-pointer"
+              className="flex-1 min-w-[90px] accent-[#FFC800] cursor-pointer"
               aria-label="Configurar porcentaje mínimo de precisión"
             />
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  onChangeRequiredAccuracy(progress.requiredAccuracy - 5)
+                }
+                disabled={progress.requiredAccuracy <= MIN_REQUIRED_ACCURACY}
+                className="w-6 h-6 rounded-md bg-[#1A2B34] hover:bg-[#243B47] disabled:opacity-40 flex items-center justify-center text-white"
+                aria-label="Reducir precisión mínima"
+              >
+                <Minus className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onChangeRequiredAccuracy(progress.requiredAccuracy + 5)
+                }
+                disabled={progress.requiredAccuracy >= MAX_REQUIRED_ACCURACY}
+                className="w-6 h-6 rounded-md bg-[#1A2B34] hover:bg-[#243B47] disabled:opacity-40 flex items-center justify-center text-white"
+                aria-label="Aumentar precisión mínima"
+              >
+                <Plus className="w-3 h-3" />
+              </button>
+            </div>
           </div>
 
-          <div className="flex items-center justify-between pt-1 border-t border-[#1D2E37]">
+          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#18262E]">
             <span className="flex items-center gap-1.5 text-[11px] font-extrabold text-slate-400">
-              <Gauge className="w-3.5 h-3.5 text-[#1CB0F6]" />
+              <Gauge className="w-3.5 h-3.5 text-[#38BDF8]" />
               Velocidad
             </span>
             <div className="flex items-center gap-1.5">
@@ -197,10 +193,10 @@ export const SoloModeCard: React.FC<SoloModeCardProps> = ({
                     key={sp.value}
                     type="button"
                     onClick={() => onChangeSpeed(sp.value)}
-                    className={`px-2 py-0.5 rounded-lg text-[11px] font-black transition-colors ${
+                    className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black transition-colors ${
                       active
-                        ? 'bg-[#1CB0F6] text-[#0F191E]'
-                        : 'bg-[#1A2B32] text-slate-300 hover:text-white'
+                        ? 'bg-[#38BDF8] text-[#0B1419]'
+                        : 'bg-[#17262E] text-slate-300 hover:text-white'
                     }`}
                   >
                     {sp.label}
@@ -212,7 +208,7 @@ export const SoloModeCard: React.FC<SoloModeCardProps> = ({
         </div>
 
         {/* 10 Songs List */}
-        <div className="max-h-64 overflow-y-auto pr-1 space-y-2">
+        <div className="max-h-56 overflow-y-auto pr-1 space-y-2">
           {levelSongs.map((song, idx) => {
             const isUnlocked = idx < unlockedCount;
             const isPassed = Boolean(progress.passedSongIds[song.id]);
@@ -225,24 +221,24 @@ export const SoloModeCard: React.FC<SoloModeCardProps> = ({
                 type="button"
                 disabled={!isUnlocked}
                 onClick={() => onSelectSong(song.id)}
-                className={`w-full text-left p-2.5 rounded-2xl border-2 transition-all flex items-center justify-between gap-2.5 ${
+                className={`w-full text-left px-3 py-2.5 rounded-2xl border transition-all flex items-center justify-between gap-2.5 ${
                   !isUnlocked
-                    ? 'bg-[#0D161A] border-[#1B2B33] opacity-60 cursor-not-allowed'
+                    ? 'bg-[#091014] border-[#18262E] opacity-55 cursor-not-allowed'
                     : isActive
-                    ? 'bg-[#1A3326] border-[#58CC02] shadow-[0_0_14px_rgba(88,204,2,0.2)]'
-                    : 'bg-[#101B20] border-[#233741] hover:border-[#34515F]'
+                      ? 'bg-[#162D24] border-[#58CC02] shadow-[0_0_16px_rgba(88,204,2,0.18)]'
+                      : 'bg-[#0B1419] border-[#233741] hover:border-[#34515F]'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
                       !isUnlocked
-                        ? 'bg-[#17252C] text-slate-500'
+                        ? 'bg-[#152229] text-slate-500'
                         : isPassed
-                        ? 'bg-[#58CC02]/20 text-[#58CC02]'
-                        : isActive
-                        ? 'bg-[#58CC02] text-[#0F191E]'
-                        : 'bg-[#1E313B] text-slate-200'
+                          ? 'bg-[#58CC02]/20 text-[#58CC02]'
+                          : isActive
+                            ? 'bg-[#58CC02] text-[#0B1419]'
+                            : 'bg-[#17262E] text-slate-200'
                     }`}
                   >
                     {!isUnlocked ? (
@@ -266,17 +262,31 @@ export const SoloModeCard: React.FC<SoloModeCardProps> = ({
                   </div>
                 </div>
 
-                {bestAcc !== undefined && (
-                  <span
-                    className={`px-2 py-0.5 rounded-lg text-[11px] font-black shrink-0 ${
-                      bestAcc >= progress.requiredAccuracy
-                        ? 'bg-[#58CC02]/20 text-[#58CC02]'
-                        : 'bg-amber-500/20 text-amber-300'
-                    }`}
-                  >
-                    {bestAcc}%
-                  </span>
-                )}
+                <div className="flex items-center gap-2 shrink-0">
+                  {bestAcc !== undefined && (
+                    <span
+                      className={`px-2 py-0.5 rounded-lg text-[11px] font-black ${
+                        bestAcc >= progress.requiredAccuracy
+                          ? 'bg-[#58CC02]/20 text-[#58CC02]'
+                          : 'bg-amber-500/20 text-amber-300'
+                      }`}
+                    >
+                      {bestAcc}%
+                    </span>
+                  )}
+
+                  {isActive && (
+                    <div className="flex items-end gap-[2px] h-3.5 opacity-90">
+                      {[0.45, 0.9, 0.6, 1, 0.55].map((h, i) => (
+                        <span
+                          key={i}
+                          className="w-[2.5px] rounded-full bg-[#58CC02]"
+                          style={{ height: `${Math.round(h * 13)}px` }}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
               </button>
             );
           })}
@@ -286,7 +296,7 @@ export const SoloModeCard: React.FC<SoloModeCardProps> = ({
       <button
         type="button"
         onClick={() => onStartSolo(activeSong.id)}
-        className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#58CC02] hover:bg-[#61E002] text-[#0F191E] font-black text-sm sm:text-base uppercase tracking-wide border-b-4 border-[#46A302] shadow-[0_0_24px_rgba(88,204,2,0.3)] active:translate-y-[2px] transition-all"
+        className="w-full flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#61E002] hover:bg-[#70F008] text-[#0B1419] font-black text-sm sm:text-base uppercase tracking-wide border-b-4 border-[#46A302] shadow-[0_0_24px_rgba(97,224,2,0.35)] active:translate-y-[2px] transition-all"
       >
         <Play className="w-5 h-5 fill-current" />
         Tocar #{activeSongNum}: {activeSong.title}
